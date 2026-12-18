@@ -397,3 +397,12 @@ details.more summary{cursor:pointer;font-weight:500;color:var(--acc-i);font-size
 .sheet .rest{background:var(--sunk);border-bottom-color:var(--line2);justify-content:flex-end}
 .mockbar{position:sticky;top:66px;z-index:6;display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:12px 16px;border-radius:18px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--sh2)}
 @media (max-width:860px){.mockbar{top:58px;gap:8px}.mockbar .seg{order:3;width:100%;overflow-x:auto}.sheet{flex-wrap:wrap}.sheet>div{flex:1 1 30%!important}}
+
+/* bảng 3 scenario cạnh nhau */
+.qa3{min-width:640px}
+.qa3 thead th{background:var(--acc-s);color:var(--acc-i);width:auto}
+.qa3 tbody th{width:150px}
+.qa3 td{vertical-align:top;border-left:1px solid var(--line)}
+details.block>summary{list-style:none}
+details.block>summary::-webkit-details-marker{display:none}
+@media(max-width:600px){.score{flex-direction:column;align-items:stretch}.score .grid.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.score h2{font-size:20px}}
