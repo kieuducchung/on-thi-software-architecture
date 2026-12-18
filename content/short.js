@@ -128,3 +128,29 @@ window.SHORT_OUT = [
  a:['Increase the Mean Time Between Failures (redundancy, fault prevention) or reduce the Mean Time To Repair (fast fault detection and recovery).'],
  av:['Tăng thời gian chạy giữa 2 lần hỏng (dự phòng, ngăn lỗi) hoặc giảm thời gian sửa (phát hiện và phục hồi lỗi nhanh).']}
 ];
+
+/* Câu trả lời ngắn trong 2 đề giữa kỳ mà ngân hàng 32 câu không có y hệt (câu giống ngân hàng thì ghi bank). */
+window.SHORT_GK = [
+{n:'G1', src:'Giữa kỳ đề 2, câu 16', q:'What is the purpose of the Component-and-Connector Views as described in the textbook?', qv:'Mục đích của C&C view theo giáo trình là gì?',
+ a:['To show how the system works at runtime: the components, the connectors and how they interact,','so we can reason about runtime qualities such as performance, availability and security.'],
+ av:['Cho thấy hệ thống chạy thế nào: các component, connector và cách chúng tương tác,','để suy luận về chất lượng lúc chạy như hiệu năng, tính sẵn sàng, bảo mật.']},
+{n:'G2', src:'Giữa kỳ đề 1, câu 16', q:'What is the purpose of the Allocation Views as described in the textbook?', qv:'Mục đích của Allocation view theo giáo trình là gì?',
+ a:['To show how software elements are mapped to the environment: hardware, file systems and development teams,','so we can reason about performance, availability, security and deployment.'],
+ av:['Cho thấy phần tử phần mềm được đặt vào môi trường: phần cứng, hệ thống tệp, nhóm phát triển,','để suy luận về hiệu năng, tính sẵn sàng, bảo mật và triển khai.']},
+{n:'G3', src:'Giữa kỳ đề 2, câu 17', q:'Name the three main groups for performance tactics, and give one example of a specific tactic for every group.', qv:'Kể 3 nhóm tactic hiệu năng, mỗi nhóm cho 1 ví dụ.',
+ a:['Resource demand: increase computational efficiency.','Resource management: introduce concurrency (or keep multiple copies).','Resource arbitration: scheduling policy (for example priority scheduling).'],
+ av:['Nhu cầu tài nguyên: tăng hiệu quả tính toán.','Quản lý tài nguyên: xử lý song song (hoặc giữ nhiều bản sao).','Phân xử tài nguyên: chính sách lập lịch (ví dụ lập lịch theo độ ưu tiên).']},
+{n:'G4', src:'Giữa kỳ đề 1, câu 17', q:'Name the four groups of modifiability tactics, and give one example of a specific tactic for every group.', qv:'Kể 4 nhóm tactic modifiability, mỗi nhóm cho 1 ví dụ.',
+ a:['Reduce size of a module: split module.','Increase cohesion: increase semantic coherence.','Reduce coupling: encapsulate (or use an intermediary).','Defer binding: configuration files.'],
+ av:['Giảm kích thước module: tách module.','Tăng tính gắn kết: gom các trách nhiệm cùng ý nghĩa.','Giảm phụ thuộc: đóng gói (hoặc dùng trung gian).','Trì hoãn ràng buộc: tệp cấu hình.']},
+{n:'G5', src:'Giữa kỳ đề 1 và 2, câu 18', q:'Name five important reasons for why software architecture is important.', qv:'Nêu 5 lý do kiến trúc phần mềm quan trọng.',
+ a:['It enables or inhibits the quality attributes.','It helps reason about and manage change.','It is a vehicle for communication among stakeholders.','It carries the earliest, hardest-to-change design decisions.','It is a transferable, reusable model (and improves cost and schedule estimates).'],
+ av:['Cho phép hoặc cản trở các thuộc tính chất lượng.','Giúp suy luận và quản lý thay đổi.','Là phương tiện giao tiếp giữa các bên liên quan.','Chứa các quyết định thiết kế sớm nhất, khó đổi nhất.','Là mô hình chuyển giao, tái sử dụng được (và giúp ước lượng chi phí, tiến độ).']},
+{n:'G6', src:'Giữa kỳ đề 1, câu 20', q:'There are three important categories of architectural structures?', qv:'Ba loại cấu trúc kiến trúc quan trọng là gì?',
+ a:['Module structures, component-and-connector structures, allocation structures.'],
+ av:['Cấu trúc module, cấu trúc component-and-connector, cấu trúc allocation.']},
+{n:'G7', src:'Giữa kỳ đề 1 và 2, câu 21', q:'Give two examples of technical constraints that can impact architectural design.', qv:'Cho 2 ví dụ ràng buộc kỹ thuật ảnh hưởng tới thiết kế kiến trúc.',
+ a:['The system must use a given technology, for example ASP.NET Core and Microsoft SQL Server.','The system must integrate with an existing system, for example the current payment system or database.'],
+ av:['Bắt buộc dùng công nghệ cho trước, ví dụ ASP.NET Core và Microsoft SQL Server.','Bắt buộc tích hợp với hệ thống có sẵn, ví dụ hệ thống thanh toán hoặc cơ sở dữ liệu hiện tại.']}
+];
+/* Câu trong đề giữa kỳ trùng ngân hàng: "What are architectural drivers?" = câu 12; "Bass, Clements and Kazman's definition" = câu 1. */

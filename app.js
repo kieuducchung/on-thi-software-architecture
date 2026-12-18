@@ -43,10 +43,11 @@ const ICONS = {
 const ic = (n, c = '') => `<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ''}</svg>`;
 
 /* ---------- data & progress ---------- */
-const MCQ = window.MCQ, SHORT = window.SHORT, SHORT_OUT = window.SHORT_OUT, ESSAYS = window.ESSAYS;
+const MCQ = window.MCQ, SHORT = window.SHORT, SHORT_OUT = window.SHORT_OUT, SHORT_GK = window.SHORT_GK, ESSAYS = window.ESSAYS;
 const MQ = Object.fromEntries(MCQ.map(q => [q.id, q]));
 const srcKey = q => q.id[0] === 'S' ? 'S' : q.id.slice(0, 2);
-const SRC_NAME = {S: 'Đề SE403', M1: 'MCQ1', M2: 'MCQ2'};
+const SRC_NAME = {S: 'Đề SE403', G1: 'Giữa kỳ đề 1', G2: 'Giữa kỳ đề 2', M1: 'MCQ1', M2: 'MCQ2'};
+const SRCS = [['S', 'Đề SE403'], ['G1', 'Giữa kỳ đề 1'], ['G2', 'Giữa kỳ đề 2'], ['M1', 'MCQ1'], ['M2', 'MCQ2'], ['all', 'Tất cả']];
 let P = LS.get('mcq', {});     // id → {r:1/0, p:chọn}
 let SP = LS.get('short2', {}); // n → 1 nếu đã thuộc
 const saveP = () => LS.set('mcq', P), saveS = () => LS.set('short2', SP);
@@ -134,8 +135,8 @@ function home() {
       <div class="hd"><div class="ico c-iris">${ic('quiz')}</div><div><h3>Trắc nghiệm</h3><div class="pts">3 điểm</div></div></div>
       <ol>
         <li><a href="#/tn" data-src="S"><span class="k">1</span>Đề SE403<em>${real.length} câu</em></a></li>
-        <li><a href="#/tn" data-src="M1"><span class="k">2</span>MCQ1<em>${MCQ.filter(q => srcKey(q) === 'M1').length} câu</em></a></li>
-        <li><a href="#/tn" data-src="M2"><span class="k">3</span>MCQ2<em>${MCQ.filter(q => srcKey(q) === 'M2').length} câu</em></a></li>
+        <li><a href="#/tn" data-src="G1"><span class="k">2</span>2 đề giữa kỳ<em>30 câu</em></a></li>
+        <li><a href="#/tn" data-src="M1"><span class="k">3</span>MCQ1, MCQ2<em>${MCQ.filter(q => /^M/.test(q.id)).length} câu</em></a></li>
         <li><a href="#/tn/thi"><span class="k">4</span>Thi thử trắc nghiệm<em>tính giờ</em></a></li>
       </ol>
       <div class="foot"><div class="prog"><i style="width:${Math.round(mOk / MCQ.length * 100)}%"></i></div>${mOk}/${MCQ.length} đúng</div>
@@ -144,7 +145,7 @@ function home() {
       <div class="hd"><div class="ico c-lagoon">${ic('short')}</div><div><h3>Trả lời ngắn</h3><div class="pts">3 điểm</div></div></div>
       <ol>
         <li><a href="#/tl/nh"><span class="k">1</span>Ngân hàng câu hỏi<em>${SHORT.length} câu</em></a></li>
-        <li><a href="#/tl/ngoai"><span class="k">2</span>Ngoài ngân hàng: tính Availability<em>${SHORT_OUT.length} câu + bài tập</em></a></li>
+        <li><a href="#/tl/ngoai"><span class="k">2</span>Ngoài ngân hàng: Availability, đề giữa kỳ<em>${SHORT_OUT.length + SHORT_GK.length} câu</em></a></li>
       </ol>
       <div class="foot"><div class="prog"><i style="width:${Math.round(sK / SHORT.length * 100)}%"></i></div>${sK}/${SHORT.length} thuộc</div>
     </div>
@@ -167,7 +168,7 @@ function home() {
 /* ========== MCQ ========== */
 function mcqPage(tab) {
   tab = tab === 'thi' ? 'thi' : 'luyen';
-  app.innerHTML = pageHead('quiz', 'Trắc nghiệm', 'Phần 1 của đề, 3 điểm. Học đề SE403 trước, rồi MCQ1, MCQ2.') +
+  app.innerHTML = pageHead('quiz', 'Trắc nghiệm', 'Phần 1 của đề, 3 điểm. Học đề SE403 và 2 đề giữa kỳ trước, rồi MCQ1, MCQ2.') +
     subtabs('tn', tab, [['luyen', 'Luyện tập'], ['thi', 'Thi thử trắc nghiệm']]) + '<div id="qz"></div>';
   tab === 'luyen' ? practice() : mExam();
 }
@@ -176,20 +177,20 @@ function prList(S) { return MCQ.filter(q => inSrc(q, S.src) && (S.filter === 'al
 const optHtml = (q, k) => `<span class="t">${esc(q.o[k])}${q.ov?.[k] ? vi(q.ov[k], 'small') : ''}</span>`;
 function practice() {
   const S = Object.assign({src: 'S', filter: 'all', pos: 0}, LS.get('pr', {}));
-  if (!['S', 'M1', 'M2', 'all'].includes(S.src)) S.src = 'S';
+  if (!SRCS.some(([v]) => v === S.src)) S.src = 'S';
   const list = prList(S); S.pos = Math.min(S.pos, Math.max(0, list.length - 1)); LS.set('pr', S);
   const q = list[S.pos], st = q ? P[q.id] || {} : {}, box = $('#qz');
   const cnt = o => prList({...S, ...o}).length;
   box.innerHTML = `
   <div class="filters"><div class="row">
-    <div class="seg">${[['S', 'Đề SE403'], ['M1', 'MCQ1'], ['M2', 'MCQ2'], ['all', 'Tất cả']].map(([v, t]) => `<button class="${S.src === v ? 'on' : ''}" data-src="${v}">${t} <span class="mute">${cnt({src: v, filter: 'all'})}</span></button>`).join('')}</div>
+    <div class="seg">${SRCS.map(([v, t]) => `<button class="${S.src === v ? 'on' : ''}" data-src="${v}">${t} <span class="mute">${cnt({src: v, filter: 'all'})}</span></button>`).join('')}</div>
     <div class="seg">${[['all', 'Tất cả'], ['new', 'Chưa làm'], ['wrong', 'Làm sai']].map(([v, t]) => `<button class="${S.filter === v ? 'on' : ''}" data-filter="${v}">${t} <span class="mute">${cnt({filter: v})}</span></button>`).join('')}</div>
   </div></div>
   ${!q ? `<div class="card empty">${ic('check')}<p style="margin-top:8px">Không còn câu nào trong bộ lọc này.</p></div>` : `
   <div class="qlayout">
     <div>
       <div class="qcard ${tbox(q.id)}">
-        <div class="qtop"><span class="tag acc">Câu ${S.pos + 1}/${list.length}</span><span class="tag${q.id[0] === 'S' ? ' gold' : ''}">${SRC_NAME[srcKey(q)]}</span></div>
+        <div class="qtop"><span class="tag acc">Câu ${S.pos + 1}/${list.length}</span><span class="tag${/^[SG]/.test(q.id) ? ' gold' : ''}">${SRC_NAME[srcKey(q)]}</span></div>
         <div class="qhead"><div class="qtext">${esc(q.q)}${vi(q.qv)}</div>${trb(q.id)}</div>
         ${pickHtml(q, st.p)}
       </div>
@@ -222,13 +223,13 @@ function pickHtml(q, p) {
 function mExam() {
   const box = $('#qz'), X = LS.get('mx', null);
   const cfg = Object.assign({n: 15, scope: 'S', mode: 'end'}, LS.get('mxcfg', {}));
-  if (!['S', 'M1', 'M2', 'all', 'wrong'].includes(cfg.scope)) cfg.scope = 'all';
+  if (cfg.scope !== 'wrong' && !SRCS.some(([v]) => v === cfg.scope)) cfg.scope = 'all';
   const pool = () => cfg.scope === 'wrong' ? MCQ.filter(q => P[q.id]?.r === 0) : MCQ.filter(q => inSrc(q, cfg.scope));
   if (!X) {
     const hist = LS.get('mxh', []);
     box.innerHTML = `
     <div class="card"><h2>Tạo đề trắc nghiệm</h2><p class="mute" style="margin-top:4px">Câu hỏi và thứ tự đáp án được xáo. 1 phút mỗi câu.</p>
-      <div style="margin-top:18px"><b class="small">Lấy câu từ</b><div class="chips" style="margin-top:8px">${[['S', 'Đề SE403'], ['M1', 'MCQ1'], ['M2', 'MCQ2'], ['all', 'Tất cả'], ['wrong', 'Câu từng làm sai']].map(([v, t]) => `<button class="chip${cfg.scope === v ? ' on' : ''}" data-scope="${v}">${t}</button>`).join('')}</div></div>
+      <div style="margin-top:18px"><b class="small">Lấy câu từ</b><div class="chips" style="margin-top:8px">${SRCS.concat([['wrong', 'Câu từng làm sai']]).map(([v, t]) => `<button class="chip${cfg.scope === v ? ' on' : ''}" data-scope="${v}">${t}</button>`).join('')}</div></div>
       <div style="margin-top:16px"><b class="small">Số câu</b><div class="chips" style="margin-top:8px">${[15, 30, 50].map(v => `<button class="chip${cfg.n === v ? ' on' : ''}" data-n="${v}">${v} câu</button>`).join('')}</div></div>
       <div style="margin-top:16px"><b class="small">Cách chấm</b><div class="chips" style="margin-top:8px">${[['end', 'Nộp bài mới xem đáp án'], ['instant', 'Xem đáp án ngay']].map(([v, t]) => `<button class="chip${cfg.mode === v ? ' on' : ''}" data-mode="${v}">${t}</button>`).join('')}</div></div>
       <div class="row" style="margin-top:22px"><button class="btn acc lg" data-start ${pool().length ? '' : 'disabled'}>${ic('play')}Bắt đầu ${Math.min(cfg.n, pool().length)} câu</button></div>
@@ -304,7 +305,7 @@ function modelHtml(s, k) {
 function shortCard(s, showAll, out) {
   const key = 'sh' + s.n, open = showAll || shortCard.open.has(String(s.n)), k = partSel[s.n] ?? 0;
   return `<div class="qcard ${tbox(key)}" id="s-${s.n}">
-    <div class="qtop"><span class="tag ${out ? 'gold' : 'acc'}">Câu ${s.n}</span>${!out && SP[s.n] ? '<span class="tag ok">Đã thuộc</span>' : ''}</div>
+    <div class="qtop"><span class="tag ${out ? 'gold' : 'acc'}">${s.src ? esc(s.src) : 'Câu ' + s.n}</span>${!out && SP[s.n] ? '<span class="tag ok">Đã thuộc</span>' : ''}</div>
     <div class="qhead"><div class="qtext" style="font-size:17px">${esc(s.q)}${vi(s.qv)}</div>${trb(key)}</div>
     ${s.parts ? `<div class="seg" style="margin-top:14px">${s.parts.map((p, i) => `<button class="${i === k ? 'on' : ''}" data-part="${s.n}:${i}">${p.k}</button>`).join('')}</div>` : ''}
     ${open ? modelHtml(s, s.parts ? k : undefined) + (out ? '' : `<div class="row" style="margin-top:12px"><button class="btn sm${SP[s.n] ? ' tint' : ''}" data-know="${s.n}">${ic('check')}${SP[s.n] ? 'Đã thuộc' : 'Đánh dấu đã thuộc'}</button></div>`)
@@ -315,7 +316,7 @@ shortCard.open = new Set();
 function shortPage(tab) {
   tab = tab === 'ngoai' ? 'ngoai' : 'nh';
   app.innerHTML = pageHead('short', 'Trả lời ngắn', 'Phần 2 của đề, 3 điểm, 10 câu: 7 câu lấy từ ngân hàng 32 câu, 3 câu ngoài ngân hàng (thường là tính Availability). Trả lời 1–2 dòng, không viết tắt.') +
-    subtabs('tl', tab, [['nh', 'Ngân hàng câu hỏi', SHORT.length], ['ngoai', 'Ngoài ngân hàng: Availability', SHORT_OUT.length]]) + '<div id="sa"></div>';
+    subtabs('tl', tab, [['nh', 'Ngân hàng câu hỏi', SHORT.length], ['ngoai', 'Ngoài ngân hàng', SHORT_OUT.length + SHORT_GK.length]]) + '<div id="sa"></div>';
   tab === 'nh' ? shortBank() : outPage();
 }
 function bindShort(box) {
@@ -367,8 +368,10 @@ function outPage() {
     <p class="small mute" style="margin-top:10px">MTBF = Mean Time Between Failures (thời gian chạy giữa 2 lần hỏng) · MTTR = Mean Time To Repair (thời gian sửa) · 1 năm = 8760 giờ. Trong bài thi viết đầy đủ tên, không viết tắt.</p>
     <table class="t" style="margin-top:12px"><thead><tr><th>Availability</th><th>Được ngừng mỗi năm</th></tr></thead><tbody>${[[99, '3,65 ngày'], [99.9, '8,76 giờ'], [99.99, '52,6 phút'], [99.999, '5,26 phút']].map(([a, d]) => `<tr><td><b>${String(a).replace('.', ',')}%</b></td><td>${d}</td></tr>`).join('')}</tbody></table>
   </div>
-  <div class="sec"><h2>Câu hỏi mẫu</h2><p class="lead">Đề ra 3 câu ngoài ngân hàng, thường giống các câu này.</p>
+  <div class="sec"><h2>Câu tính Availability</h2><p class="lead">Đề thường ra 3 câu ngoài ngân hàng dạng này.</p>
     <div class="stack">${SHORT_OUT.map(s => shortCard(s, false, true)).join('')}</div></div>
+  <div class="sec"><h2>Câu đã gặp trong 2 đề giữa kỳ</h2><p class="lead">Những câu không có y hệt trong ngân hàng 32 câu. Câu "architectural drivers" và "định nghĩa của Bass" trong đề giữa kỳ chính là câu 12 và câu 1 của ngân hàng.</p>
+    <div class="stack">${SHORT_GK.map(s => shortCard(s, false, true)).join('')}</div></div>
   <div class="sec"><h2>Luyện tính (số ngẫu nhiên)</h2>
   <div class="qcard ${tbox('calc')}">
     <div class="qtop"><span class="tag ok">Đã làm đúng ${LS.get('calcOk', 0)} bài</span></div>
@@ -394,7 +397,7 @@ function searchPage(q) {
   const ql = q.toLowerCase().trim(), hit = s => s && s.toLowerCase().includes(ql);
   const shortHit = s => [s.q, s.qv, ...(s.a || []), ...(s.av || []), ...(s.parts || []).flatMap(p => [...p.a, ...p.av])].some(hit);
   const ms = ql ? MCQ.filter(x => hit(x.q) || hit(x.qv) || x.o.some(hit) || hit(x.ex)) : [];
-  const ss = ql ? SHORT.concat(SHORT_OUT).filter(shortHit) : [];
+  const ss = ql ? SHORT.concat(SHORT_OUT, SHORT_GK).filter(shortHit) : [];
   app.innerHTML = pageHead('search', 'Tìm kiếm', 'Tìm trong câu trắc nghiệm và trả lời ngắn (tiếng Anh hoặc tiếng Việt).') + `
   <form data-s2 class="row" style="margin-bottom:20px"><input class="write" style="margin:0;min-height:0;height:48px;max-width:480px" value="${esc(q)}" placeholder="Nhập từ khóa, ví dụ: utility tree"><button class="btn acc">${ic('search')}Tìm</button></form>
   ${ql ? `<p class="mute">${ms.length} câu trắc nghiệm, ${ss.length} câu trả lời ngắn</p>` : ''}
