@@ -3,7 +3,7 @@
 (() => {
 const {$, $$, LS, esc, ic, tbox, trb, vi, pageHead, subtabs, shuffle, pick, mmss, toast, rerender, modelHtml, bindVi, MCQ, MQ, SHORT, L, optHtml, fmt} = window.SE;
 const app = $('#app');
-const ESSAYS = window.ESSAYS, PARTS = window.ESSAY_PARTS, PART = Object.fromEntries(PARTS.map(p => [p.k, p]));
+const ESSAYS = window.ESSAYS;
 const PEN = '#1f3f9a', RED = '#c0392b', PAPER = '#fffefb';
 
 /* ================= hand-drawn SVG helpers ================= */
@@ -225,22 +225,13 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') $$('.full').forEach(f => f.remove()) });
 
-/* ================= barem ================= */
-const RUB = {
-  fr: [['fr1', 'Liệt kê đúng các chức năng chính', .25], ['fr2', 'Đủ khoảng 5 dòng "The system shall…", không lẫn yêu cầu chất lượng', .25]],
-  cons: [['c1', 'Có ràng buộc kỹ thuật (Technical)', .25], ['c2', 'Có ràng buộc kinh doanh (Business)', .25]],
-  qa: [['q1', 'Scenario 1 đủ 6 phần, ô cuối có con số', .25], ['q2', 'Scenario 2 đủ 6 phần, có con số', .25], ['q3', 'Scenario 3 đủ 6 phần, có con số', .25]],
-  mod: [['m1', 'Hình Module View đúng ký hiệu, có tên hình, có Legend', .5], ['m2', 'Chứng minh Modifiability (dễ sửa)', .25], ['m3', 'Chứng minh thêm 1 thuộc tính khác', .25]],
-  alloc: [['a1', 'Hình Allocation View đúng ký hiệu, có tên hình, có Legend', .5], ['a2', 'Chứng minh Performance', .25], ['a3', 'Giải thích Availability', .25]],
-  ctx: [['x1', 'Hệ thống là 1 hộp ở giữa', .25], ['x2', 'Đủ tác nhân ngoài', .25], ['x3', 'Mũi tên có tên dữ liệu, đúng chiều', .25], ['x4', 'Có Legend, không vẽ kho dữ liệu', .25]]
+/* ================= 2 cách ra đề (file ôn tập 2026 của thầy) ================= */
+const FMT = {
+  1: {name: 'Cách ra đề 1', tasks: [{k: 'fr', n: 'a', p: .5}, {k: 'drv', n: 'b', p: .5}, {k: 'qa', n: 'c', p: .75}, {k: 'alloc', n: 'd', p: 2.25, grp: 'd'}, {k: 'mod', n: 'd', p: 2.25, grp: 'd'}]},
+  2: {name: 'Cách ra đề 2', tasks: [{k: 'drv', n: 'a', p: 1, t: 'Architectural drivers (ít nhất 3 thuộc tính chất lượng)'}, {k: 'qa1', n: 'b', p: 1}, {k: 'ctx', n: 'c', p: 1}, {k: 'cc', n: 'd', p: 1, t: 'Module view (Component & Connector diagram)'}]}
 };
-const rubGroups = alt => [['A. Functional requirements', 'fr', '0,5đ'], ['B. Constraints', 'cons', '0,5đ'], ['C. Quality attribute scenarios', 'qa', '0,75đ'], ['D1. Module view', 'mod', '1đ'], alt ? ['D2. System context diagram', 'ctx', '1đ'] : ['D2. Allocation view', 'alloc', '1đ']];
-const rubTotal = (rub, alt) => rubGroups(alt).reduce((s, [, k]) => s + RUB[k].reduce((t, [id, , p]) => t + (rub[id] ? p : 0), 0), 0);
-const rubricHtml = (rub, alt) => rubGroups(alt).map(([t, k, pts]) => `<div class="row" style="margin-top:14px"><b>${t}</b><span class="sp"></span><span class="tag">${pts}</span></div><div class="rubric">${RUB[k].map(([id, txt, p]) => `<label class="${rub[id] ? 'on' : ''}"><input type="checkbox" data-rub="${id}" ${rub[id] ? 'checked' : ''}><span>${txt}</span><em>${String(p).replace('.', ',')}đ</em></label>`).join('')}</div>`).join('');
-function bindRubric(root, st, alt, save, onChange) {
-  $$('[data-rub]', root).forEach(c => c.onchange = () => { st.rub[c.dataset.rub] = c.checked; c.closest('label').classList.toggle('on', c.checked); save(); onChange(rubTotal(st.rub, alt)) });
-}
 const f2 = x => x.toFixed(2).replace('.', ',');
+const pt = p => String(p).replace('.', ',') + 'đ';
 
 /* ================= pages ================= */
 const QF = [['Source of stimulus', 'Nguồn kích thích'], ['Stimulus', 'Kích thích'], ['Environment', 'Môi trường'], ['Artifact', 'Thành phần bị tác động'], ['Response', 'Phản ứng'], ['Response measure', 'Thước đo (có con số)']];
@@ -249,12 +240,21 @@ const explain = arr => `<p class="small mute" style="margin-top:16px">Viết dư
 const markKeys = (text, keys) => { let h = esc(text); [...keys].sort((a, b) => b.length - a.length).forEach(k => { h = h.split(esc(k)).join('<mark>' + esc(k) + '</mark>') }); return h };
 
 const XK = {
+  fr: {t: 'Functional requirements', how: 'Gạch chân các động từ trong đề. Mỗi chức năng 1 dòng "The system shall…", viết khoảng 5 dòng.'},
+  drv: {t: 'Architectural drivers', how: 'Ghi ít nhất 3 thuộc tính chất lượng. Mỗi cái: trích câu yêu cầu trong đề và giải thích 1 câu vì sao nó quan trọng. Thêm các ràng buộc (constraints) bắt buộc.'},
+  cons: {t: 'Constraints', how: 'Chỉ lấy những thứ "bắt buộc" trong đề. Chia 2 nhóm: Technical và Business (Organizational).'},
+  qa: {t: 'Quality attribute scenarios', how: 'Viết 3 kịch bản, mỗi kịch bản đủ 6 phần; ô Response measure luôn có con số.'},
+  qa1: {t: 'Quality attribute scenario đầy đủ cho 1 thuộc tính', how: 'Chọn 1 thuộc tính ở câu a, viết đủ 6 phần; ô Response measure có con số.'},
+  mod: {t: 'Module view', how: 'Vẽ các tầng từ trên xuống, module trong từng tầng, mũi tên Uses đi xuống, có Legend. Viết dưới hình: vì sao dễ sửa (modifiability).'},
+  alloc: {t: 'Allocation view', how: 'Vẽ Clients → Load balancer → Servers → Database (bản chính và bản sao), hệ thống ngoài bên phải, có Legend. Viết dưới hình: thiết kế giúp performance, availability, security thế nào.'},
+  ctx: {t: 'System context diagram', how: 'Hệ thống là 1 hộp ở giữa, tác nhân ngoài xung quanh, mỗi mũi tên ghi tên dữ liệu. Không vẽ kho dữ liệu.'},
   frspec: {t: 'Đặc tả chi tiết 1 chức năng', how: 'Viết đủ: Actor, Input, Processing (các bước kiểm tra, lưu), Output (khi thành công và khi lỗi), tương tác với thành phần khác.'},
   cc: {t: 'C&C view', how: 'Vẽ ít nhất 6 component chạy lúc runtime (app, gateway, service, database), nối bằng connector ghi rõ giao thức (HTTPS / REST, SQL, message), có hệ thống ngoài và Legend.'},
   inter: {t: '3 tương tác quan trọng', how: 'Chọn 3 mũi tên trong context diagram, mỗi dòng: Ai / Cái gì → hệ thống: gửi thông tin gì.'},
   pres: {t: 'Trình bày', how: 'Hình nào cũng có tên hình và Legend giải thích mọi ký hiệu, đường nối; chữ rõ, không vẽ lộn xộn.'}
 };
-const kInfo = t => { const b = XK[t.k] || {t: PART[t.k].label.replace(/^\S+ /, ''), how: PART[t.k].how}; return {t: t.t || b.t, how: b.how} };
+const kInfo = t => ({t: t.t || XK[t.k].t, how: XK[t.k].how});
+const consHtml = e => `<div class="stack" style="gap:8px">${e.cons.map(([k, en, v]) => `<div class="ctab"><span class="k ${k === 'Technical' ? 'k-tech' : 'k-bus'}">${esc(k)}</span><div>${esc(en)}${vi(v)}</div></div>`).join('')}</div>`;
 const specHtml = f => `<table class="t spec"><tbody>
   <tr><th>Function</th><td><b>${esc(f.name)}</b></td></tr><tr><th>Actor</th><td>${esc(f.actor)}</td></tr>
   ${[['Input', f.input, 'ul'], ['Processing', f.processing, 'ol'], ['Output', f.output, 'ul'], ['Interactions', f.interactions, 'ul']].map(([h, a, tg]) => `<tr><th>${h}</th><td><${tg}>${a.map(x => `<li>${esc(x)}</li>`).join('')}</${tg}></td></tr>`).join('')}
@@ -262,8 +262,11 @@ const specHtml = f => `<table class="t spec"><tbody>
 const taskBody = (e, t) => ({
   fr: () => `<ul class="anslist">${e.fr.map(([en, v]) => `<li>${esc(en)}${vi(v)}</li>`).join('')}</ul>`,
   frspec: () => specHtml(e.frspec),
-  cons: () => `<div class="stack" style="gap:8px">${e.cons.map(([k, en, v]) => `<div class="ctab"><span class="k ${k === 'Technical' ? 'k-tech' : 'k-bus'}">${esc(k)}</span><div>${esc(en)}${vi(v)}</div></div>`).join('')}</div>`,
+  cons: () => consHtml(e),
+  drv: () => `<div style="overflow-x:auto"><table class="t drv"><thead><tr><th>Quality attribute</th><th>Câu yêu cầu trong đề</th><th>Vì sao là driver</th></tr></thead><tbody>${e.drv.map(([a, req, en, v]) => `<tr><td><b>${esc(a)}</b></td><td><i>“${esc(req)}”</i></td><td>${esc(en)}${vi(v)}</td></tr>`).join('')}</tbody></table></div>
+    <p class="small mute" style="margin:14px 0 8px">Ràng buộc (constraints) cũng là architectural driver:</p>${consHtml(e)}`,
   qa: () => qaGrid(e.qa),
+  qa1: () => qaGrid([e.qa[0]]),
   mod: () => paper(moduleSvg(e.module)) + explain(e.modEx),
   alloc: () => paper(allocSvg(e.alloc)) + explain(e.allocEx),
   ctx: () => paper(contextSvg(e.context, 'System Context Diagram – ' + e.context.system)),
@@ -271,11 +274,14 @@ const taskBody = (e, t) => ({
   inter: () => `<div class="stack" style="gap:8px">${e.inter.map(([w, en, v]) => `<div class="ctab"><span class="k k-tech">${esc(w)}</span><div>${esc(en)}${vi(v)}</div></div>`).join('')}</div>`
 })[t.k]();
 // câu cùng grp là "chọn 1 trong 2": chỉ tính câu điểm cao hơn
-const tSum = (e, val) => { const g = {}; let s = 0; e.tasks.forEach((t, i) => { const v = val(t, i); if (t.grp) g[t.grp] = Math.max(g[t.grp] || 0, v); else s += v }); return s + Object.values(g).reduce((a, b) => a + b, 0) };
-const tMax = e => tSum(e, t => t.p || 0);
+const tSum = (tasks, val) => { const g = {}; let s = 0; tasks.forEach((t, i) => { const v = val(t, i); if (t.grp) g[t.grp] = Math.max(g[t.grp] || 0, v); else s += v }); return s + Object.values(g).reduce((a, b) => a + b, 0) };
+const tMax = tasks => tSum(tasks, t => t.p || 0);
+const scoreRows = (tasks, sc) => tasks.map((t, i) => `<div class="row" style="padding:8px 0;border-bottom:1px dashed var(--line)"><span><b>${esc(t.n)}</b> ${esc(kInfo(t).t)}${t.grp ? ' <span class="small mute">(chọn 1, chỉ tính 1)</span>' : ''}</span><span class="sp"></span>${[0, t.p / 2, t.p].map(v => `<button class="chip${(sc[i] || 0) === v ? ' on' : ''}" data-ts="${i}:${v}">${f2(v)}</button>`).join('')}</div>`).join('');
+const bindScore = (root, sc, onChange) => $$('[data-ts]', root).forEach(b => b.onclick = () => { const [i, v] = b.dataset.ts.split(':'); sc[i] = +v; $$(`[data-ts^="${i}:"]`, root).forEach(x => x.classList.toggle('on', x === b)); onChange() });
 function taskDetail(e) {
-  const key = 'ess.' + e.id, st = Object.assign({rev: {}, sc: {}}, LS.get(key, {})), idx = ESSAYS.indexOf(e), max = tMax(e);
-  const save = () => { if (max && Object.keys(st.sc).length) { st.score = tSum(e, (t, i) => st.sc[i] || 0); st.max = max } LS.set(key, st) };
+  const fmt = e.tasks ? 0 : LS.get('efmt', 1), tasks = e.tasks || FMT[fmt].tasks;
+  const key = 'ess.' + e.id + (fmt ? '.f' + fmt : ''), st = Object.assign({rev: {}, sc: {}}, LS.get(key, {})), idx = ESSAYS.indexOf(e), max = tMax(tasks);
+  const save = () => { if (max && Object.keys(st.sc).length) { st.score = tSum(tasks, (t, i) => st.sc[i] || 0); st.max = max } LS.set(key, st) };
   const en = e.lang !== 'vi', dk = 'e' + e.id + 'd';
   const pts = t => t.p ? `<span class="tag gold pts">${String(t.p).replace('.', ',')}đ</span>` : '';
   const blk = (t, i) => { const I = kInfo(t), tk = 'e' + e.id + 't' + i; return `
@@ -287,78 +293,47 @@ function taskDetail(e) {
   <div class="pagehead" style="margin-top:12px"><div class="badge">${ic('pen')}</div><div><h1>${esc(e.title)}</h1><p>${esc(e.src)}</p></div></div>
   <section class="block ${en ? tbox(dk) : ''}"><div class="block-h"><span class="num">Đề</span><h2>Đọc đề, gạch chân từ khóa</h2>${en ? trb(dk) : ''}</div>
     <p class="desc" style="margin-top:12px">${markKeys(e.desc, e.keys)}</p>${en ? vi(e.descv, 'p') : ''}
-    <h3 style="margin-top:16px">Đề yêu cầu</h3>
-    <ol class="tasks">${e.tasks.map(t => `<li><b>${esc(t.n)}.</b> ${esc(kInfo(t).t)}${t.grp ? ' (chọn 1 trong 2)' : ''}${t.p ? ` <span class="tag">${String(t.p).replace('.', ',')}đ</span>` : ''}</li>`).join('')}</ol>
+    <div class="row" style="margin-top:16px"><h3>Đề yêu cầu</h3><span class="sp"></span>${fmt ? `<div class="seg">${[1, 2].map(f => `<button class="${f === fmt ? 'on' : ''}" data-fmt="${f}">${FMT[f].name}</button>`).join('')}</div>` : ''}</div>
+    <ol class="tasks">${tasks.map(t => `<li><b>${esc(t.n)}.</b> ${esc(kInfo(t).t)}${t.grp ? ' (chọn 1 trong 2)' : ''}${t.p ? ` <span class="tag">${String(t.p).replace('.', ',')}đ</span>` : ''}</li>`).join('')}</ol>
     ${e.ptsNote ? `<p class="small mute" style="margin-top:8px">${esc(e.ptsNote)}</p>` : ''}</section>
   <div class="row" style="margin-top:16px"><button class="btn tint sm" data-revall>${ic('eye')}Hiện tất cả đáp án</button><button class="btn ghost sm" data-hideall>Ẩn đáp án</button><span class="sp"></span>${viToggleE()}</div>
-  ${e.tasks.map(blk).join('')}
+  ${tasks.map(blk).join('')}
   ${max ? `<details class="block" id="b-score" ${st.score !== undefined ? 'open' : ''}><summary class="block-h" style="cursor:pointer"><span class="num">✓</span><h2>Tự chấm</h2><span class="tag ok pts" data-total>${f2(st.score || 0)} / ${max}</span></summary>
-    <div class="rubric" style="margin-top:12px">${e.tasks.map((t, i) => `<div class="row" style="padding:8px 0;border-bottom:1px dashed var(--line)"><span><b>${esc(t.n)}</b> ${esc(kInfo(t).t)}${t.grp ? ' <span class="small mute">(chỉ tính 1 câu)</span>' : ''}</span><span class="sp"></span>${[0, t.p / 2, t.p].map(v => `<button class="chip${(st.sc[i] || 0) === v ? ' on' : ''}" data-ts="${i}:${v}">${f2(v)}</button>`).join('')}</div>`).join('')}</div></details>` : ''}
+    <div class="rubric" style="margin-top:12px">${scoreRows(tasks, st.sc)}</div></details>` : ''}
   <div class="row" style="margin-top:20px">${idx > 0 ? `<a class="btn" href="#/tu/${ESSAYS[idx - 1].id}">${ic('left')}Đề trước</a>` : ''}<span class="sp"></span>${idx < ESSAYS.length - 1 ? `<a class="btn acc" href="#/tu/${ESSAYS[idx + 1].id}">Đề tiếp theo${ic('right')}</a>` : ''}</div>`;
   $$('[data-rev]').forEach(b => b.onclick = () => { st.rev[b.dataset.rev] = 1; save(); rerender() });
-  $('[data-revall]').onclick = () => { e.tasks.forEach((_, i) => st.rev[i] = 1); save(); rerender() };
+  $('[data-revall]').onclick = () => { tasks.forEach((_, i) => st.rev[i] = 1); save(); rerender() };
+  $$('[data-fmt]').forEach(b => b.onclick = () => { LS.set('efmt', +b.dataset.fmt); rerender() });
   $('[data-hideall]').onclick = () => { st.rev = {}; save(); rerender() };
-  $$('[data-ts]').forEach(b => b.onclick = () => { const [i, v] = b.dataset.ts.split(':'); st.sc[i] = +v; save(); $$(`[data-ts^="${i}:"]`).forEach(x => x.classList.toggle('on', x === b)); $('[data-total]').textContent = f2(st.score) + ' / ' + max });
+  bindScore(app, st.sc, () => { save(); $('[data-total]').textContent = f2(st.score) + ' / ' + max });
   bindVi(app);
 }
 
 window.essayPage = b => {
-  if (b && /^P\d$/.test(b)) { const e = ESSAYS.find(x => x.id === b) || ESSAYS[0]; return e.tasks ? taskDetail(e) : essayDetail(e) }
+  if (b && /^P\d$/.test(b)) { const e = ESSAYS.find(x => x.id === b) || ESSAYS[0]; return taskDetail(e) }
   const tab = ['ngu-canh', 'kich-ban'].includes(b) ? b : 'cach-lam';
-  app.innerHTML = pageHead('pen', 'Tự luận', 'Phần 3 của đề, 4 điểm. Đề cho một đoạn mô tả hệ thống; bạn làm A, B, C và vẽ 2 hình ở phần D.') +
+  app.innerHTML = pageHead('pen', 'Tự luận', 'Phần 3 của đề, 4 điểm. Đề cho một đoạn mô tả hệ thống, ra theo 1 trong 2 cách (file ôn tập 2026 của thầy).') +
     subtabs('tu', tab, [['cach-lam', 'Cách làm & đề mẫu'], ['ngu-canh', 'Luyện System context', window.CONTEXT_PRACTICE.length], ['kich-ban', 'Luyện viết Scenario']]) + '<div id="es"></div>';
   ({'cach-lam': guide, 'ngu-canh': ctxPractice, 'kich-ban': taxPractice})[tab]();
 };
 
-const eItems = list => list.map(e => { const st = LS.get('ess.' + e.id, {}), i = ESSAYS.indexOf(e); return `
-    <a class="eitem" href="#/tu/${e.id}"><div class="row"><span class="tag gold">Đề ${i + 1}</span><span class="sp"></span>${st.score !== undefined ? `<span class="tag ok">${f2(st.score)}/${st.max || 4}đ</span>` : ''}</div>
+const eItems = list => list.map(e => { const i = ESSAYS.indexOf(e), sts = (e.tasks ? [['', '']] : [['.f1', 'Cách 1: '], ['.f2', 'Cách 2: ']]).map(([k, t]) => [LS.get('ess.' + e.id + k, {}), t]).filter(([st]) => st.score !== undefined); return `
+    <a class="eitem" href="#/tu/${e.id}"><div class="row"><span class="tag gold">Đề ${i + 1}</span><span class="sp"></span>${sts.map(([st, t]) => `<span class="tag ok">${t}${f2(st.score)}/${st.max || 4}đ</span>`).join(' ')}</div>
       <h3>${esc(e.title)}</h3><p>${esc(e.src)}</p></a>` }).join('');
 function guide() {
-  const seg = [['A', 'Functional requirements', .5], ['B', 'Constraints', .5], ['C', 'Scenarios', .75], ['D1', 'Module view', 1], ['D2', 'Allocation view hoặc System context', 1]];
-  $('#es').innerHTML = `
-  <div class="card"><h2>Barem tự luận</h2>
-    <div class="sheet">${seg.map(([k, t, p]) => `<div style="flex:${p}"><b>${k}</b><span>${t}</span><em>${String(p).replace('.', ',')}đ</em></div>`).join('')}</div>
-    <div style="overflow-x:auto;margin-top:16px"><table class="t"><thead><tr><th>Phần</th><th>Chấm gì</th><th>Cách làm</th></tr></thead><tbody>
-    ${PARTS.map(p => `<tr><td><b>${esc(p.label)}</b><div class="small mute">${p.pts}</div></td><td class="small">${RUB[p.k].map(([, t, pt]) => `${esc(t)} <b>(${String(pt).replace('.', ',')}đ)</b>`).join('<br>')}</td><td class="small">${esc(p.how)}</td></tr>`).join('')}
-    </tbody></table></div>
-    <p class="small mute" style="margin-top:10px">Câu D ý 2 có thể là Allocation view hoặc System context diagram, nên luyện cả hai.</p>
-  </div>
-  <div class="sec"><h2>Đề giải mẫu theo barem 4 điểm</h2><p class="lead">Đọc đề, tự làm ra giấy, rồi bấm xem đáp án từng phần.</p>
+  const card = f => { const T = FMT[f].tasks.filter((t, i, a) => a.findIndex(x => x.n === t.n) === i); return `
+  <div class="card" style="margin-top:${f === 1 ? 0 : 16}px"><div class="row"><h2>${FMT[f].name}</h2><span class="sp"></span><span class="tag gold">4đ</span></div>
+    <div class="sheet" style="margin-top:12px">${T.map(t => `<div style="flex:${t.p}"><b>${t.n}</b><span>${t.grp ? 'Allocation view hoặc Module view' : esc(kInfo(t).t)}</span><em>${pt(t.p)}</em></div>`).join('')}</div>
+    <div style="overflow-x:auto;margin-top:14px"><table class="t"><tbody>${FMT[f].tasks.map(t => `<tr><td style="width:44px"><b>${t.n}</b></td><td style="width:34%"><b>${esc(kInfo(t).t)}</b><div class="small mute">${pt(t.p)}${t.grp ? ', chọn 1 trong 2 hình' : ''}</div></td><td class="small">${esc(kInfo(t).how)}</td></tr>`).join('')}</tbody></table></div>
+    ${f === 1 ? '<p class="small mute" style="margin-top:10px">Câu d: vẽ 1 hình rồi giải thích ngắn thiết kế giúp availability, security, performance thế nào.</p>' : '<p class="small mute" style="margin-top:10px">Câu d thầy ghi "Module View (Component & Connector diagram)": vẽ các component chạy lúc runtime và connector có giao thức.</p>'}
+  </div>` };
+  $('#es').innerHTML = card(1) + card(2) + `
+  <div class="sec"><h2>Đề giải mẫu</h2><p class="lead">Mở đề, chọn Cách ra đề 1 hoặc 2, tự làm ra giấy rồi bấm xem đáp án từng câu.</p>
   <div class="elist">${eItems(ESSAYS.filter(e => !e.tasks))}</div></div>
-  <div class="sec"><h2>Đề thầy cho kiểm tra trên lớp và đề giữa kỳ</h2><p class="lead">Chép lại từ đề thật. Đề trên lớp chấm: Context 3đ, Allocation 3đ, Module view hoặc C&C view 3đ, Trình bày 1đ.</p>
+  <div class="sec"><h2>Đề thầy cho kiểm tra trên lớp và đề giữa kỳ</h2><p class="lead">Chép lại từ đề thật, giữ cách chấm của đề đó. Đề trên lớp chấm: Context 3đ, Allocation 3đ, Module view hoặc C&C view 3đ, Trình bày 1đ.</p>
   <div class="elist">${eItems(ESSAYS.filter(e => e.tasks))}</div></div>`;
 }
 
-function essayDetail(e) {
-  const key = 'ess.' + e.id, st = Object.assign({rev: {}, rub: {}, alt: false}, LS.get(key, {})), save = () => LS.set(key, st), idx = ESSAYS.indexOf(e);
-  const blk = (k, num, body) => { const p = PART[k], tk = 'e' + e.id + k; return `
-    <section class="block ${tbox(tk)}" id="b-${k}"><div class="block-h"><span class="num">${num}</span><h2>${esc(p.label.replace(/^\S+ /, ''))}</h2><span class="tag gold pts">${p.pts}</span>${trb(tk)}</div>
-    <p class="small mute" style="margin-top:8px">${esc(p.how)}</p>
-    ${st.rev[k] ? `<div class="reveal">${body()}</div>` : `<button class="btn tint" data-rev="${k}" style="margin-top:12px">${ic('eye')}Xem đáp án</button>`}</section>` };
-  const keys = ['fr', 'cons', 'qa', 'mod', 'alloc', 'ctx'];
-  app.innerHTML = `
-  <a class="btn ghost sm" href="#/tu">${ic('left')}Tự luận</a>
-  <div class="pagehead" style="margin-top:12px"><div class="badge">${ic('pen')}</div><div><h1>${esc(e.title)}</h1><p>${esc(e.src)}</p></div></div>
-  <section class="block ${tbox('e' + e.id + 'd')}"><div class="block-h"><span class="num">Đề</span><h2>Đọc đề, gạch chân từ khóa</h2>${trb('e' + e.id + 'd')}</div>
-    <p class="desc" style="margin-top:12px">${markKeys(e.desc, e.keys)}</p>${vi(e.descv, 'p')}</section>
-  <div class="row" style="margin-top:16px"><button class="btn tint sm" data-revall>${ic('eye')}Hiện tất cả đáp án</button><button class="btn ghost sm" data-hideall>Ẩn đáp án</button><span class="sp"></span>${viToggleE()}</div>
-  ${blk('fr', 'A', () => `<ul class="anslist">${e.fr.map(([en, v]) => `<li>${esc(en)}${vi(v)}</li>`).join('')}</ul>`)}
-  ${blk('cons', 'B', () => `<div class="stack" style="gap:8px">${e.cons.map(([t, en, v]) => `<div class="ctab"><span class="k ${t === 'Technical' ? 'k-tech' : 'k-bus'}">${t}</span><div>${esc(en)}${vi(v)}</div></div>`).join('')}</div>`)}
-  ${blk('qa', 'C', () => qaGrid(e.qa))}
-  ${blk('mod', 'D1', () => paper(moduleSvg(e.module)) + explain(e.modEx) + (e.id === 'P1' ? `<details class="more teacher"><summary>Bài giải gốc trong file ôn tập (vẽ kiểu gói UML, cùng nội dung)</summary><img src="img/hsmp-module.png" alt="Module view HSMP trong file ôn tập" loading="lazy"></details>` : ''))}
-  ${blk('alloc', 'D2', () => paper(allocSvg(e.alloc)) + explain(e.allocEx))}
-  ${blk('ctx', 'D2', () => paper(contextSvg(e.context, 'System Context Diagram – ' + e.context.system)))}
-  <details class="block" id="b-score" ${st.score !== undefined ? 'open' : ''}><summary class="block-h" style="cursor:pointer"><span class="num">✓</span><h2>Tự chấm theo barem</h2><span class="tag ok pts" data-total>${f2(rubTotal(st.rub, st.alt))} / 4</span></summary>
-    <div class="seg" style="margin-top:12px"><button class="${st.alt ? '' : 'on'}" data-alt="0">D2 là Allocation view</button><button class="${st.alt ? 'on' : ''}" data-alt="1">D2 là System context</button></div>
-    ${rubricHtml(st.rub, st.alt)}</details>
-  <div class="row" style="margin-top:20px">${idx > 0 ? `<a class="btn" href="#/tu/${ESSAYS[idx - 1].id}">${ic('left')}Đề trước</a>` : ''}<span class="sp"></span>${idx < ESSAYS.length - 1 ? `<a class="btn acc" href="#/tu/${ESSAYS[idx + 1].id}">Đề tiếp theo${ic('right')}</a>` : ''}</div>`;
-  $$('[data-rev]').forEach(b => b.onclick = () => { st.rev[b.dataset.rev] = 1; save(); rerender() });
-  $('[data-revall]').onclick = () => { keys.forEach(k => st.rev[k] = 1); save(); rerender() };
-  $('[data-hideall]').onclick = () => { st.rev = {}; save(); rerender() };
-  $$('[data-alt]').forEach(b => b.onclick = () => { st.alt = b.dataset.alt === '1'; save(); rerender() });
-  bindRubric(app, st, st.alt, () => { st.score = rubTotal(st.rub, st.alt); save() }, t => $('[data-total]').textContent = f2(t) + ' / 4');
-  bindVi(app);
-}
 const viToggleE = () => `<label class="small mute" style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" data-vi ${LS.get('vi', false) ? 'checked' : ''}> Luôn hiện tiếng Việt</label>`;
 
 function ctxPractice() {
@@ -390,16 +365,17 @@ function taxPractice() {
 
 /* ================= full mock exam ================= */
 const SH = Object.fromEntries(SHORT.map(s => [s.n, s]));
-const sq = it => { const s = SH[it.n]; return s.parts ? {q: s.parts[it.k].q, qv: s.qv + ' (' + s.parts[it.k].k + ')'} : {q: s.q, qv: s.qv} };
+const shOf = n => SH[n] || SHORT[0];   // bài thi cũ lưu số câu của ngân hàng trước
+const sq = it => { const s = shOf(it.n); return s.parts && it.k != null ? {q: s.parts[it.k].q, qv: s.qv + ' (' + s.parts[it.k].k + ')'} : {q: s.q, qv: s.qv} };
 function newMock(min) {
   const real = shuffle(MCQ.filter(q => q.id[0] === 'S')).slice(0, 4), rest = shuffle(MCQ.filter(q => q.id[0] !== 'S')).slice(0, 11);
   const short = shuffle(SHORT).slice(0, 7).map(s => ({n: s.n, k: s.parts ? Math.floor(Math.random() * s.parts.length) : null}));
-  return {start: Date.now(), dur: min * 60, part: 'tn', mcq: shuffle(real.concat(rest)).map(q => ({id: q.id, o: shuffle(q.o.map((_, i) => i))})), a: {}, short, sw: {}, calc: [genCalc(), genCalc(), genCalc()], cw: {}, essay: pick(ESSAYS.filter(x => !x.tasks)).id, alt: Math.random() < .35, done: false, sg: {}, rub: {}};
+  return {start: Date.now(), dur: min * 60, part: 'tn', mcq: shuffle(real.concat(rest)).map(q => ({id: q.id, o: shuffle(q.o.map((_, i) => i))})), a: {}, short, sw: {}, calc: [genCalc(), genCalc(), genCalc()], cw: {}, essay: pick(ESSAYS.filter(x => !x.tasks)).id, fmt: Math.random() < .5 ? 1 : 2, done: false, sg: {}, ts: {}};
 }
 const mockScore = M => {
   const p1 = M.mcq.filter((t, i) => M.a[i] === MQ[t.id].a).length * .2;
   const p2 = M.calc.filter((c, i) => calcOk(c, M.cw[i] || '')).length * .3 + M.short.reduce((s, _, i) => s + (M.sg[i] || 0), 0);
-  const p3 = rubTotal(M.rub, M.alt);
+  const p3 = tSum(FMT[M.fmt || 1].tasks, (t, i) => (M.ts || {})[i] || 0);
   return {p1, p2, p3, total: p1 + p2 + p3};
 };
 window.mockPage = () => {
@@ -431,14 +407,8 @@ window.mockPage = () => {
     <div class="row calc" style="margin-top:14px"><input data-cw="${i}" value="${esc(M.cw[i] || '')}" inputmode="decimal" placeholder="Đáp số (${esc(c.unit)})" style="max-width:240px"><span class="small mute">Trên giấy nhớ ghi công thức.</span></div></div>`).join('');
   if (M.part === 'tu') body = `
     <div class="qcard ${tbox('xe')}"><div class="qhead"><span class="tag gold">Đề</span><div class="qtext" style="font-size:16.5px">${esc(E.desc)}${vi(E.descv)}</div>${trb('xe')}</div>
-    <h3 style="margin-top:18px">Làm ra giấy</h3>
-    <ol style="margin:8px 0 0;padding-left:22px;line-height:1.9">
-      <li>List the functional requirements. <span class="tag">0,5đ</span></li>
-      <li>List the constraints. <span class="tag">0,5đ</span></li>
-      <li>Write quality attribute scenarios. <span class="tag">0,75đ</span></li>
-      <li>Draw the module view; show modifiability and one other quality attribute. <span class="tag">1đ</span></li>
-      <li>${M.alt ? 'Draw the system context diagram.' : 'Draw the allocation view; show performance and explain availability.'} <span class="tag">1đ</span></li>
-    </ol></div>`;
+    <h3 style="margin-top:18px">Làm ra giấy (${FMT[M.fmt || 1].name})</h3>
+    <ol class="tasks">${FMT[M.fmt || 1].tasks.map(t => `<li><b>${t.n}.</b> ${esc(kInfo(t).t)}${t.grp ? ' (chọn 1 trong 2)' : ''} <span class="tag">${pt(t.p)}</span></li>`).join('')}</ol></div>`;
   app.innerHTML = `
   <div class="mockbar"><div class="timer" id="tm">${ic('clock')}<span>${mmss(left())}</span></div>
     <div class="seg">${tabs.map(([k, t]) => `<button class="${M.part === k ? 'on' : ''}" data-mpart="${k}">${t}</button>`).join('')}</div><span class="sp"></span>
@@ -469,15 +439,15 @@ function mockResult(M, E, save) {
     <div class="expl bad" style="margin-top:12px">${M.a[i] === undefined ? '<b>Bỏ trống</b>' : `<b>${ic('x')}Bạn chọn: ${esc(q.o[M.a[i]])}</b>`}<div style="color:var(--ok);font-weight:500;margin-top:4px">Đáp án đúng: ${esc(q.o[q.a])}</div>${esc(q.ex)}</div></div>`).join('') || '<div class="card empty">Không sai câu nào.</div>'}</div></div>
   <div class="sec"><h2>Trả lời ngắn: tự chấm</h2><div class="stack">
   ${M.short.map((it, i) => { const s = sq(it); return `<div class="qcard ${tbox('rs' + i)}"><div class="qhead"><span class="tag acc">${i + 1}</span><div class="qtext" style="font-size:16px">${esc(s.q)}${vi(s.qv)}</div>${trb('rs' + i)}</div>
-    <div class="out" style="white-space:pre-wrap">${esc(M.sw[i] || '(bỏ trống)')}</div>${modelHtml(SH[it.n], it.k ?? undefined)}
+    <div class="out" style="white-space:pre-wrap">${esc(M.sw[i] || '(bỏ trống)')}</div>${modelHtml(shOf(it.n), shOf(it.n).parts ? it.k ?? undefined : undefined)}
     <div class="row" style="margin-top:12px"><span class="small mute">Điểm câu này:</span>${[0, .15, .3].map(v => `<button class="chip${M.sg[i] === v ? ' on' : ''}" data-sg="${i}:${v}">${f2(v)}</button>`).join('')}</div></div>` }).join('')}
   ${M.calc.map((c, i) => { const ok = calcOk(c, M.cw[i] || ''); return `<div class="qcard"><div class="qhead"><span class="tag gold">${8 + i}</span><div class="qtext" style="font-size:16px">${esc(c.q)}</div></div>
     <div class="expl${ok ? '' : ' bad'}" style="margin-top:12px"><b>${ic(ok ? 'check' : 'x')}Bạn ghi: ${esc(M.cw[i] || '(bỏ trống)')} · ${ok ? '+0,3đ' : '0đ'}</b><div class="work">${c.work.map(esc).join('\n')}\n→ ${fmt(c.ans, 2)} ${esc(c.unit)}</div></div></div>` }).join('')}</div></div>
   <div class="sec"><h2>Tự luận: tự chấm</h2><p class="lead">Đề: ${esc(E.title)}. <a href="#/tu/${E.id}">Mở bài giải mẫu</a> để so.</p>
-    <div class="card">${rubricHtml(M.rub, M.alt)}</div></div>`;
+    <div class="card"><p class="small mute">${FMT[M.fmt || 1].name}</p>${scoreRows(FMT[M.fmt || 1].tasks, M.ts || (M.ts = {}))}</div></div>`;
   const upd = () => { const s = mockScore(M); $('[data-tt]').textContent = f2(s.total); $('[data-p2]').firstChild.textContent = f2(s.p2); $('[data-p3]').firstChild.textContent = f2(s.p3); $('.ring').style.setProperty('--p', s.total * 10) };
   $$('[data-sg]').forEach(b => b.onclick = () => { const [i, v] = b.dataset.sg.split(':'); M.sg[i] = +v; save(); $$(`[data-sg^="${i}:"]`).forEach(x => x.classList.toggle('on', x === b)); upd() });
-  bindRubric(app, M, M.alt, save, upd);
+  bindScore(app, M.ts, () => { save(); upd() });
   $('[data-new]').onclick = () => { const s = mockScore(M), d = new Date(), h = LS.get('mockh', []); h.push({d: d.toLocaleDateString('vi-VN') + ' ' + d.toLocaleTimeString('vi-VN', {hour: '2-digit', minute: '2-digit'}), ...s}); LS.set('mockh', h.slice(-20)); LS.set('mock2', null); rerender(); scrollTo(0, 0) };
   bindVi(app);
 }

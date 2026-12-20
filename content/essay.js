@@ -1,14 +1,6 @@
 /* Tự luận 4 điểm: A FR 0,5 · B Constraints 0,5 · C QA scenarios 0,75 · D1 Module view 1 · D2 Allocation view 1 (hoặc Context diagram).
    Mỗi câu có [tiếng Anh, tiếng Việt]. Hình vẽ theo bố cục slide Lecture 4.2 (slide 19, 51) và bài giải HSMP trong file Ôn tập.
    alloc: x, y = tâm node (px, khung rộng 1100). Kiểu link: '' mũi tên yêu cầu, 'api' nét đứt hai chiều, 'rep' replication. */
-window.ESSAY_PARTS = [
-  {k:'fr', label:'A. Functional requirements', pts:'0,5đ', how:'Gạch chân các động từ trong đề. Mỗi chức năng 1 dòng "The system shall…", viết 5 dòng.'},
-  {k:'cons', label:'B. Constraints', pts:'0,5đ', how:'2 dòng Technical (phần cứng, hệ thống có sẵn bắt buộc dùng) và 2 dòng Business (ngân sách, thời hạn, luật).'},
-  {k:'qa', label:'C. Quality attribute scenarios', pts:'0,75đ', how:'3 kịch bản, mỗi kịch bản đủ 6 ô. Ô cuối luôn có con số.'},
-  {k:'mod', label:'D1. Module view', pts:'1đ', how:'Vẽ các tầng từ trên xuống, mỗi tầng chứa các module, mũi tên "uses" đi xuống, có Legend. Viết 1 câu modifiability và 1 câu thuộc tính khác.'},
-  {k:'alloc', label:'D2. Allocation view', pts:'1đ', how:'Vẽ Clients → Load balancer → Servers → Database (chính + bản sao), hệ thống ngoài bên phải, có Legend. Viết 1 câu performance và 1 câu availability.'},
-  {k:'ctx', label:'D2. System context diagram (biến thể)', pts:'1đ', how:'Hệ thống là 1 hộp ở giữa, tác nhân ngoài xung quanh, mỗi mũi tên có nhãn dữ liệu. Không vẽ kho dữ liệu.'}
-];
 
 window.ESSAYS = [
 /* ============================================================ HSMP */
@@ -432,3 +424,93 @@ window.TAX_SCENARIOS = {
   {attr:'Modifiability', e:['Developer','A new tax rule changes a deduction rate','Design time','Tax calculation rules','The rate is changed in the rule configuration only','Within 1 day; user interface not changed'], v:['Lập trình viên','Quy định mới đổi tỉ lệ khấu trừ','Lúc thiết kế','Quy tắc tính thuế','Chỉ sửa tỉ lệ trong cấu hình quy tắc','Trong 1 ngày; giao diện không đổi']},
   {attr:'Security', e:['Unauthorized person','Tries to view another person\'s tax return','Online','Tax return data','Requires electronic ID login, denies access, logs it','100% blocked; no data disclosed'], v:['Người không có quyền','Cố xem tờ khai của người khác','Trực tuyến','Dữ liệu tờ khai','Bắt đăng nhập bằng định danh điện tử, từ chối, ghi nhật ký','Chặn 100%; không lộ dữ liệu']}]
 };
+
+/* Cách ra đề 2 (file ôn tập 2026): architectural drivers và C&C view cho 4 đề giải mẫu.
+   drv: [thuộc tính, câu yêu cầu trong đề, vì sao là driver, tiếng Việt] */
+const ESS = id => window.ESSAYS.find(e => e.id === id);
+Object.assign(ESS('P1'), {
+ drv:[
+  ['Availability','warn that the patient is in a life critical state and needs immediate help','The unit must keep running all the time; if it stops, no alarm is raised and the patient can die.','Thiết bị phải chạy liên tục; ngừng là không báo động được, nguy hiểm tính mạng.'],
+  ['Performance','At given extreme values ... the unit will initiate an alarm','The alarm must be raised within about 1 second after a value goes over the limit.','Phải báo động trong khoảng 1 giây sau khi giá trị vượt ngưỡng.'],
+  ['Modifiability','The hardware unit will use sensors from various vendors ... depending on the version of the unit','New sensors, input and output devices and a more expensive version must be added without changing the rest.','Phải thêm cảm biến, thiết bị vào ra, bản đắt tiền mà không sửa phần còn lại.']],
+ cc:{title:'C&C View – HSMP', nodes:[
+   {id:'sen', x:105, y:80, w:170, kind:'device', n:'Sensors', sw:['Pulse, blood pressure, temperature']},
+   {id:'inp', x:105, y:400, w:170, kind:'device', n:'Buttons, keyboard, touch screen', sw:['Operator input']},
+   {id:'acq', x:330, y:80, w:170, kind:'comp', n:'Sensor Reader', sw:['Reads signals']},
+   {id:'ih', x:330, y:400, w:170, kind:'comp', n:'Input Handler', sw:['Limits, patient data']},
+   {id:'mon', x:560, y:240, w:190, kind:'comp', n:'Alarm Controller', sw:['Compares values with limits']},
+   {id:'db', x:560, y:480, w:170, kind:'db', n:'Patient & limit data', sw:['Local memory']},
+   {id:'disp', x:790, y:80, w:180, kind:'comp', n:'Display & Sound Manager', sw:['Screen, printer, alarm sound']},
+   {id:'smsm', x:790, y:400, w:180, kind:'comp', n:'SMS Manager', sw:['Expensive version only']},
+   {id:'out', x:1000, y:80, w:150, kind:'device', n:'LCD, screen, printer, speaker', sw:['Output devices']},
+   {id:'gsm', x:1000, y:400, w:150, kind:'ext', n:'SMS gateway', sw:['Sends SMS to nurses']}],
+  groups:[],
+  links:[['sen','acq','signals'],['acq','mon','values','async'],['inp','ih','key events'],['ih','mon','settings'],['mon','db','read / write'],['mon','disp','alarm, values'],['mon','smsm','alarm','async'],['disp','out','drive'],['smsm','gsm','','api']]},
+ ccEx:[['C','Sensor values arrive as asynchronous events to the Alarm Controller; it calls the Display & Sound Manager directly and sends an alarm message to the SMS Manager, which uses the external SMS gateway.','Giá trị cảm biến đến Alarm Controller dạng sự kiện bất đồng bộ; nó gọi trực tiếp Display & Sound Manager và gửi message báo động cho SMS Manager, SMS Manager dùng SMS gateway bên ngoài.']]
+});
+Object.assign(ESS('P2'), {
+ drv:[
+  ['Performance','Students and lecturers log in to look up class schedules, exam schedules and study results','Thousands of students look up schedules and results at the same time before exams; answers must stay fast.','Hàng nghìn sinh viên cùng tra lịch, điểm trước kỳ thi; phải trả lời nhanh.'],
+  ['Security','synchronize admission information and personal data ... check the tuition payment status','Personal data, study results and payment status must be protected; only the right person can see or change them.','Dữ liệu cá nhân, điểm, học phí phải được bảo vệ; chỉ người có quyền mới xem, sửa.'],
+  ['Availability','support students and lecturers','The system is used every day by all students and lecturers, so it must keep working when one server fails.','Cả trường dùng hằng ngày nên một server hỏng vẫn phải chạy.'],
+  ['Interoperability','connects to the national student database ... Bank A ... international e-library system','The system must exchange data with three external systems through their interfaces.','Phải trao đổi dữ liệu với 3 hệ thống ngoài qua giao diện của họ.']],
+ cc:{title:'C&C View – Training Management System', nodes:[
+   {id:'web', x:105, y:250, w:170, kind:'client', n:'Web browser', sw:['Students, lecturers, office']},
+   {id:'cam', x:105, y:560, w:170, kind:'device', n:'Classroom cameras', sw:['Video']},
+   {id:'gw', x:330, y:250, w:170, kind:'comp', n:'API Gateway', sw:['Login, routing']},
+   {id:'att', x:330, y:560, w:170, kind:'comp', n:'Attendance Service', sw:['Face recognition']},
+   {id:'mat', x:560, y:70, w:190, kind:'comp', n:'Learning Material Service', sw:['E-library links']},
+   {id:'cur', x:560, y:310, w:190, kind:'comp', n:'Curriculum & Schedule Service', sw:['Timetables, exams']},
+   {id:'res', x:560, y:190, w:190, kind:'comp', n:'Student & Result Service', sw:['Profiles, results']},
+   {id:'tui', x:560, y:430, w:190, kind:'comp', n:'Tuition Service', sw:['Payment status']},
+   {id:'db', x:790, y:310, w:160, kind:'db', n:'Training Database', sw:['SQL Server']},
+   {id:'lib', x:1000, y:70, w:150, kind:'ext', n:'E-library', sw:['Third party']},
+   {id:'nat', x:1000, y:190, w:150, kind:'ext', n:'National student DB', sw:['Ministry']},
+   {id:'bank', x:1000, y:430, w:150, kind:'ext', n:'Bank A', sw:['Tuition']}],
+  groups:[],
+  links:[['web','gw','HTTPS / REST'],['cam','att','video stream'],['att','gw','REST'],['gw','mat','REST'],['gw','cur','REST'],['gw','res','REST'],['gw','tui','REST'],['cur','db','SQL'],['res','db','SQL'],['tui','db','SQL'],['mat','lib','','api'],['res','nat','','api'],['tui','bank','','api']]},
+ ccEx:[['C','The browser calls the API Gateway over HTTPS / REST; services use SQL to the database; the national database, Bank A and the e-library are called through their APIs; cameras stream video to the Attendance Service.','Trình duyệt gọi API Gateway qua HTTPS / REST; service dùng SQL tới CSDL; CSDL quốc gia, Ngân hàng A, thư viện điện tử gọi qua API; camera truyền video cho Attendance Service.']]
+});
+Object.assign(ESS('P3'), {
+ drv:[
+  ['Security','validate the account number ... transaction information is entered via a key panel and also validated','Cards, PINs and transactions must be checked so no one can take money from another account.','Thẻ, mã PIN, giao dịch phải được kiểm tra để không ai lấy tiền tài khoản người khác.'],
+  ['Availability','The system must accept a customer\'s ATM card','Customers use the ATM at any time; a lost link or crash must not lose money or a transaction.','Khách dùng ATM bất cứ lúc nào; mất kết nối hay sập không được làm mất tiền, mất giao dịch.'],
+  ['Performance','retrieves the account information from a customer database and formats it for display or hardcopy','Statements and transfers must be answered within a few seconds while the customer waits.','Sao kê, chuyển tiền phải xong trong vài giây khi khách đứng chờ.']],
+ cc:{title:'C&C View – ATM System', nodes:[
+   {id:'card', x:105, y:150, w:170, kind:'device', n:'Card reader & key panel', sw:['Card, PIN, choices']},
+   {id:'prn', x:105, y:400, w:170, kind:'device', n:'Screen & printer', sw:['Display, hardcopy']},
+   {id:'ses', x:330, y:270, w:170, kind:'comp', n:'ATM Session Controller', sw:['Runs on the ATM']},
+   {id:'auth', x:570, y:70, w:190, kind:'comp', n:'Authentication Service', sw:['Card and PIN']},
+   {id:'stm', x:570, y:190, w:190, kind:'comp', n:'Statement Service', sw:['Display or print']},
+   {id:'trf', x:570, y:310, w:190, kind:'comp', n:'Transfer Service', sw:['Cash transfers']},
+   {id:'chq', x:570, y:430, w:190, kind:'comp', n:'Cheque Book Service', sw:['Collection slip']},
+   {id:'acc', x:860, y:70, w:180, kind:'db', n:'Account numbers file', sw:['Valid accounts']},
+   {id:'cus', x:860, y:250, w:180, kind:'db', n:'Customer database', sw:['Balances, history']},
+   {id:'col', x:860, y:430, w:180, kind:'db', n:'Collection schedule log', sw:['Centers, dates']}],
+  groups:[],
+  links:[['card','ses','card, PIN'],['ses','prn','screens, slips'],['ses','auth','encrypted request'],['ses','stm',''],['ses','trf',''],['ses','chq',''],['auth','acc','read'],['stm','cus','read'],['trf','cus','update'],['chq','col','read']]},
+ ccEx:[['C','The ATM Session Controller sends encrypted requests over the bank network to four services; each service reads or updates its own data store.','ATM Session Controller gửi yêu cầu mã hóa qua mạng ngân hàng tới 4 service; mỗi service đọc hoặc cập nhật kho dữ liệu của nó.']]
+});
+Object.assign(ESS('P4'), {
+ drv:[
+  ['Performance / Scalability','It must serve thousands of users during sale campaigns','Search and ordering must stay fast when thousands of users come at the same time.','Tìm kiếm, đặt hàng phải nhanh khi hàng nghìn người vào cùng lúc.'],
+  ['Availability','place orders and pay online','Orders and payments must not be lost; the shop must keep selling when a server fails.','Không được mất đơn, mất thanh toán; một server hỏng vẫn bán được.'],
+  ['Security','pay online by card, e-wallet or QR code','Card and customer data must be protected; card data is handled only by the payment gateway.','Bảo vệ dữ liệu thẻ và khách hàng; dữ liệu thẻ chỉ do cổng thanh toán xử lý.'],
+  ['Modifiability','integrates with a payment gateway, a shipping service, an email service and an SMS service','New payment methods and shipping providers must be added without changing the order logic.','Thêm phương thức thanh toán, đơn vị giao hàng mà không sửa phần đặt hàng.']],
+ cc:{title:'C&C View – Online Shopping System', nodes:[
+   {id:'web', x:105, y:160, w:170, kind:'client', n:'Web browser', sw:['Customers, admins']},
+   {id:'mob', x:105, y:340, w:170, kind:'client', n:'Mobile app', sw:['Customers']},
+   {id:'gw', x:330, y:250, w:170, kind:'comp', n:'API Gateway', sw:['Login, routing']},
+   {id:'cat', x:560, y:190, w:190, kind:'comp', n:'Product Catalog Service', sw:['Search, stock']},
+   {id:'cus', x:560, y:310, w:190, kind:'comp', n:'Customer Service', sw:['Accounts, carts']},
+   {id:'pay', x:560, y:70, w:190, kind:'comp', n:'Payment Service', sw:['Card, e-wallet, QR']},
+   {id:'ord', x:560, y:430, w:190, kind:'comp', n:'Order Service', sw:['Orders, tracking']},
+   {id:'db', x:790, y:310, w:160, kind:'db', n:'Shop Database', sw:['Products, orders']},
+   {id:'not', x:790, y:560, w:180, kind:'comp', n:'Notification Service', sw:['Email, SMS, OTP']},
+   {id:'pg', x:1000, y:70, w:150, kind:'ext', n:'Payment gateway', sw:['Card processing']},
+   {id:'shp', x:1000, y:430, w:150, kind:'ext', n:'Shipping service', sw:['Delivery']},
+   {id:'msg', x:1000, y:560, w:150, kind:'ext', n:'Email / SMS service', sw:['Send messages']}],
+  groups:[],
+  links:[['web','gw','HTTPS / REST'],['mob','gw','HTTPS / REST'],['gw','cat','REST'],['gw','cus','REST'],['gw','pay','REST'],['gw','ord','REST'],['cat','db','SQL'],['cus','db','SQL'],['ord','db','SQL'],['ord','not','order event','async'],['pay','pg','','api'],['ord','shp','','api'],['not','msg','','api']]},
+ ccEx:[['C','Clients call the API Gateway over HTTPS / REST; services use SQL to the database; the Order Service sends events to the Notification Service through a message queue; external providers are called through their APIs.','Client gọi API Gateway qua HTTPS / REST; service dùng SQL tới CSDL; Order Service gửi sự kiện cho Notification Service qua hàng đợi; nhà cung cấp bên ngoài gọi qua API.']]
+});
