@@ -21,7 +21,7 @@ details{background:#fff;border-radius:16px;padding:14px 16px;margin:14px 0}summa
 .why{background:#fff8e1;border-radius:12px;padding:12px 14px;margin:12px 0}.nx{display:flex;justify-content:flex-end;gap:10px;position:sticky;bottom:12px}
 button:focus-visible,summary:focus-visible{outline:3px solid #0b7a4b}
 @media(max-width:520px){.row{grid-template-columns:1fr}}
-.big{width:100%;font-size:20px;padding:18px;margin:4px 0 12px}a.go{text-decoration:none}.kk{font-size:18px}.kk small{font-weight:400}.aa{font-size:18px;margin:2px 0}.sc{background:#e9f4ef;border-radius:12px;padding:12px 14px;margin:8px 0 12px}#go .tip{margin:0}
+.big{width:100%;font-size:20px;padding:18px;margin:4px 0 12px}a.go{text-decoration:none}.cd{display:block;width:100%;text-align:left;font:inherit;color:inherit;border:0}.kk,.aa,.mn{display:block}.mn{width:fit-content}.cv{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;margin:10px 0}.hid .cd{cursor:pointer}.hid .cd:not(.on) .g,.hid .cd:not(.on) .mn{background:#e9dfb8;color:transparent;border-radius:6px;user-select:none}.kk{font-size:18px}.kk small{font-weight:400}.aa{font-size:18px;margin:2px 0}.sc{background:#e9f4ef;border-radius:12px;padding:12px 14px;margin:8px 0 12px}#go .tip{margin:0}
 @media print{#hide,.nx{display:none}section{break-inside:avoid-page}}
 </style></head><body><main>
 <div id="menu">
@@ -52,7 +52,8 @@ const K=[{"t":"Phần mềm đang chạy","s":"Tưởng tượng <b>quán ăn đ
 const $=s=>document.querySelector(s),Q=Object.fromEntries(MCQ.map(q=>[q.id,q]));
 const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
 const nz=s=>s.toLowerCase().replace(/[’‘]/g,"'").replace(/[“”]/g,'"').replace(/[–—‑]/g,'-');
-const NEG=/\b(not|except|false|least|cannot|unlikely)\b/i;
+// “do not affect unrelated”, “should not proceed” không phải câu hỏi ý sai.
+const NEG=/\b(?!not (?:affect unrelated|proceed))(not|except|false|least|cannot|unlikely)\b/i;
 let st={ok:{},w:[]};try{st=Object.assign(st,JSON.parse(localStorage.getItem('se403.hn2')))}catch(e){}
 const save=()=>{try{localStorage.setItem('se403.hn2',JSON.stringify(st))}catch(e){}};
 const parts=(q,k)=>{for(const a of k.split('|')){const ps=a.split('+').map(p=>nz(p.trim()).replace(/\.\.\.$/,''));if(ps.every(p=>nz(q).includes(p)))return ps}return[]};
@@ -75,11 +76,15 @@ function menu(){$('#les').hidden=true;$('#menu').hidden=false;const n=next(),k=k
   document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const c=+b.dataset.c;if(!left(c).length){of(c).forEach(x=>delete st.ok[x.id]);save()}chang(c)});scrollTo(0,0)}
 const row=(p,i)=>{const ks=[...new Map(p[3].map(id=>{const a=parts(Q[id].q,p[0]);return[a.join('+'),a.map(k=>paint(Q[id].q.substr(nz(Q[id].q).indexOf(k),k.length),[k],'mk')).join(' và ')]})).values()];
   const neg=p[3].map(id=>NEG.exec(Q[id].q)).find(Boolean);
-  return '<div class="why"><div class="kk">'+ks.join(' <small>hoặc</small> ')+(neg?' <span class="neg">'+neg[0]+'</span>':'')+'</div><div class="aa">→ <span class="g">'+esc(p[1])+'</span></div><small>'+esc(p[2])+(neg?' (câu hỏi ý sai)':'')+'</small></div>'};
+  return '<button class="why cd"><span class="kk">'+ks.join(' <small>hoặc</small> ')+(neg?' <span class="neg">'+neg[0]+'</span>':'')+'</span><span class="aa">→ <span class="g">'+esc(p[1])+'</span></span><small class="mn">'+esc(p[2])+(neg?' (câu hỏi ý sai)':'')+'</small></button>'};
+// Nút che chữ xanh và nghĩa; bấm vào thẻ nào thì mở thẻ đó.
+const CV='<div class="cv"><button class="les" id="cv" aria-pressed="false">Che đáp án</button><small id="ch" hidden>Tự đoán, rồi bấm vào thẻ để xem</small></div>';
+function cover(){const b=$('#cv'),s=b.closest('section');b.onclick=()=>{const on=s.classList.toggle('hid');b.textContent=on?'Hiện đáp án':'Che đáp án';b.setAttribute('aria-pressed',on);$('#ch').hidden=!on;s.querySelectorAll('.cd.on').forEach(c=>c.classList.remove('on'))};
+  s.querySelectorAll('.cd').forEach(c=>c.onclick=()=>c.classList.toggle('on'))}
 function chang(c){const ps=K[c].p,cards=[];for(let n=Math.ceil(ps.length/4),i=0,k=0;k<n;k++){const m=Math.ceil((ps.length-i)/(n-k));cards.push(ps.slice(i,i+=m))}
   const old=st.w.filter(id=>IT[id]&&IT[id].c!==c&&st.ok[id]);let i=0;
-  const show=()=>{put(head('Chặng '+(c+1)+'/'+K.length+' · Xem và nhớ'+(cards.length>1?' ('+(i+1)+'/'+cards.length+')':''))+'<section><h2>'+esc(K[c].t)+'</h2>'+(i?'':'<p class="sc">'+K[c].s+'</p>')+cards[i].map(row).join('')+'</section><div class="nx">'+(i?'<button class="les" id="pv">Xem lại</button>':'')+'<button class="go" id="nx">'+(i<cards.length-1?'Đã nhớ, xem tiếp':'Đã nhớ, làm thử')+'</button></div>');
-    if(i)$('#pv').onclick=()=>{i--;show()};
+  const show=()=>{put(head('Chặng '+(c+1)+'/'+K.length+' · Xem và nhớ'+(cards.length>1?' ('+(i+1)+'/'+cards.length+')':''))+'<section><h2>'+esc(K[c].t)+'</h2>'+(i?'':'<p class="sc">'+K[c].s+'</p>')+CV+cards[i].map(row).join('')+'</section><div class="nx">'+(i?'<button class="les" id="pv">Xem lại</button>':'')+'<button class="go" id="nx">'+(i<cards.length-1?'Đã nhớ, xem tiếp':'Đã nhớ, làm thử')+'</button></div>');
+    cover();if(i)$('#pv').onclick=()=>{i--;show()};
     $('#nx').onclick=()=>++i<cards.length?show():quiz(mix(left(c)).concat(old.map(id=>IT[id])),'Chặng '+(c+1)+'/'+K.length+' · '+K[c].t,()=>end(c))};
   show()}
 function quiz(qs,title,fin){let i=0;const missed=new Set();
@@ -99,7 +104,7 @@ function quiz(qs,title,fin){let i=0;const missed=new Set();
           save();draw(c)})}};
     draw()};
   show()}
-function end(c){const n=next();if(n>=0){put(head('Xong chặng '+(c+1)+'/'+K.length)+'<section><h2>Xong: '+esc(K[c].t)+'</h2><p>Đọc lại một lần nữa cho nhớ:</p>'+K[c].p.map(row).join('')+'</section><div class="nx"><button class="go" id="nx">Chặng tiếp: '+esc(K[n].t)+'</button></div>');$('#nx').onclick=()=>chang(n);return}
+function end(c){const n=next();if(n>=0){put(head('Xong chặng '+(c+1)+'/'+K.length)+'<section><h2>Xong: '+esc(K[c].t)+'</h2><p>Che đáp án rồi tự đoán lại một lần cho nhớ:</p>'+CV+K[c].p.map(row).join('')+'</section><div class="nx"><button class="go" id="nx">Chặng tiếp: '+esc(K[n].t)+'</button></div>');cover();$('#nx').onclick=()=>chang(n);return}
   if(st.w.length)return quiz(mix(st.w.map(id=>IT[id]).filter(Boolean)),'Vòng cuối: câu từng sai',()=>end(c));
   put(head('Xong hết!')+'<section><h2>Bạn đã trả lời đúng đủ '+MCQ.length+' câu</h2><p>Giờ làm một đề thi thử 15 câu. Sai câu nào thì quay lại chặng đó.</p></section><div class="nx"><a class="go" href="./#/tn/thi">Vào thi thử</a></div>')}
 menu();
