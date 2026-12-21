@@ -134,10 +134,11 @@ function home() {
     <div class="lane l1">
       <div class="hd"><div class="ico c-iris">${ic('quiz')}</div><div><h3>Trắc nghiệm</h3><div class="pts">3 điểm</div></div></div>
       <ol>
-        <li><a href="#/tn" data-src="S"><span class="k">1</span>Đề SE403<em>${real.length} câu</em></a></li>
-        <li><a href="#/tn" data-src="G1"><span class="k">2</span>2 đề giữa kỳ<em>30 câu</em></a></li>
-        <li><a href="#/tn" data-src="M1"><span class="k">3</span>MCQ1, MCQ2<em>${MCQ.filter(q => /^M/.test(q.id)).length} câu</em></a></li>
-        <li><a href="#/tn/thi"><span class="k">4</span>Thi thử trắc nghiệm<em>tính giờ</em></a></li>
+        <li><a href="hoc-nhanh.html"><span class="k">1</span>Học nhanh từ khóa<em>143 cặp</em></a></li>
+        <li><a href="#/tn" data-src="S"><span class="k">2</span>Đề SE403<em>${real.length} câu</em></a></li>
+        <li><a href="#/tn" data-src="G1"><span class="k">3</span>2 đề giữa kỳ<em>30 câu</em></a></li>
+        <li><a href="#/tn" data-src="M1"><span class="k">4</span>MCQ1, MCQ2<em>${MCQ.filter(q => /^M/.test(q.id)).length} câu</em></a></li>
+        <li><a href="#/tn/thi"><span class="k">5</span>Thi thử trắc nghiệm<em>tính giờ</em></a></li>
       </ol>
       <div class="foot"><div class="prog"><i style="width:${Math.round(mOk / MCQ.length * 100)}%"></i></div>${mOk}/${MCQ.length} đúng</div>
     </div>
@@ -169,7 +170,7 @@ function home() {
 function mcqPage(tab) {
   tab = tab === 'thi' ? 'thi' : 'luyen';
   app.innerHTML = pageHead('quiz', 'Trắc nghiệm', 'Phần 1 của đề, 3 điểm. Học đề SE403 và 2 đề giữa kỳ trước, rồi MCQ1, MCQ2.') +
-    subtabs('tn', tab, [['luyen', 'Luyện tập'], ['thi', 'Thi thử trắc nghiệm']]) + '<div id="qz"></div>';
+    subtabs('tn', tab, [['luyen', 'Luyện tập'], ['thi', 'Thi thử trắc nghiệm']]).replace('>', '><a href="hoc-nhanh.html">Học nhanh từ khóa</a>') + '<div id="qz"></div>';
   tab === 'luyen' ? practice() : mExam();
 }
 const inSrc = (q, src) => src === 'all' || srcKey(q) === src;
