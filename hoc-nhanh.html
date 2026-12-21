@@ -27,7 +27,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid #0b7a4b}
 <a class="back" href="./#/tn">← Về trang ôn thi</a>
 <h1>Học nhanh trắc nghiệm SE403</h1>
 <section><h2>Cách học</h2><ol>
-<li>Bấm <b>Bài 1</b>. Mỗi bài có tối đa 5 câu.</li>
+<li>Bấm <b>Bài 1</b>. Mỗi bài có tối đa 5 đáp án cần nhớ.</li>
 <li>Lượt đầu chỉ xem. Nhớ <mark>chữ nền vàng</mark> ở câu hỏi đi với <span class="g">chữ nền xanh</span> ở đáp án.</li>
 <li>Lượt sau tự chọn đáp án. Sai câu nào, câu đó hiện lại cho tới khi đúng.</li></ol></section>
 <div id="sets"></div>
@@ -59,14 +59,18 @@ const parts=(q,k)=>{for(const a of k.split('|')){const ps=a.split('+').map(p=>nz
 function paint(s,ps,cls,neg){const c=Array(s.length).fill('');for(const p of ps){const i=nz(s).indexOf(p);if(i>=0)c.fill(cls,i,i+p.length)}
   const m=neg&&NEG.exec(s);if(m)c.fill('neg',m.index,m.index+m[0].length);
   let h='';for(let i=0;i<s.length;){let j=i;while(j<s.length&&c[j]===c[i])j++;const t=esc(s.slice(i,j));h+=c[i]?'<span class="'+c[i]+'">'+t+'</span>':t;i=j}return h.replace(/<span class="mk">(.*?)<\/span>/g,'<mark>$1</mark>')}
-const pick=(ids,n)=>{const o=[...ids].sort((a,b)=>'SGM'.indexOf(a[0])-'SGM'.indexOf(b[0]));return Q[o[n%o.length]]};
+// Mỗi từ khóa khác nhau xem 1 câu; mọi câu khác nhau trong ngân hàng đều được hỏi hoặc xem.
+function cards(p){const qs=[...p[3]].sort((a,b)=>'SGM'.indexOf(a[0])-'SGM'.indexOf(b[0])).map(i=>Q[i]).filter((q,i,a)=>a.findIndex(x=>nz(x.q)===nz(q.q))===i);
+  const key=q=>parts(q.q,p[0]).join('+'),learn=qs.filter((q,i)=>qs.findIndex(x=>key(x)===key(q))===i);
+  const test=[...qs.filter(q=>!learn.includes(q)),...learn.filter(l=>!qs.some(q=>q!==l&&key(q)===key(l)))];
+  return{learn:learn.map(q=>({p,q,learn:1})),test:test.map(q=>({p,q}))}}
 function menu(){$('#les').hidden=true;$('#menu').hidden=false;let nx=false;
   $('#sets').innerHTML=K.map((k,s)=>'<section><h2>'+SET[s]+'</h2><p class="tip">'+k.length+' cặp từ khóa</p><div class="ls">'+Array.from({length:Math.ceil(k.length/N)},(_,b)=>{const d=done[s+'-'+b],n=!d&&!nx;if(n)nx=true;return '<button class="les'+(d?' done':'')+(n?' next':'')+'" data-l="'+s+'-'+b+'">Bài '+(b+1)+'</button>'}).join('')+'</div></section>').join('');
   document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>lesson(...b.dataset.l.split('-').map(Number)));scrollTo(0,0)}
-function lesson(s,b){const ps=K[s].slice(b*N,b*N+N);let steps=[...ps.map(p=>({p,learn:1})),...ps.map(p=>({p}))],i=0,right=0;
+function lesson(s,b){const ps=K[s].slice(b*N,b*N+N);const cs=ps.map(cards),steps=[...cs.flatMap(c=>c.learn),...cs.flatMap(c=>c.test)];let i=0;
   $('#menu').hidden=true;$('#les').hidden=false;
   const show=()=>{scrollTo(0,0);if(i>=steps.length)return end();
-    const {p,learn}=steps[i],q=pick(p[3],learn?0:1),ks=parts(q.q,p[0]),neg=NEG.test(q.q);
+    const {p,q,learn}=steps[i],ks=parts(q.q,p[0]),neg=NEG.test(q.q);
     const od=q.o.map((_,x)=>x);if(!learn&&!q.o.some(o=>/of the above/i.test(o)))od.sort(()=>Math.random()-.5);
     const why='<div class="why">Thấy '+ks.map(k=>paint(q.q.substr(nz(q.q).indexOf(k),k.length),[k],'mk')).join(' và ')+' → chọn đáp án có <span class="g">'+esc(p[1])+'</span><br>'+(p[0].includes('|')&&q.ex?'Vì sao: '+esc(q.ex):'Dễ nhớ: '+esc(p[2])+'.')+(neg?'<br>Câu này có <span class="neg">'+NEG.exec(q.q)[0]+'</span>, tức là hỏi ý SAI.':'')+'</div>';
     const draw=ch=>{const open=learn||ch!==undefined;
@@ -78,11 +82,11 @@ function lesson(s,b){const ps=K[s].slice(b*N,b*N+N);let steps=[...ps.map(p=>({p,
       +'<div class="nx">'+(open?'<button class="go" id="nx">'+(learn&&steps[i+1]&&!steps[i+1].learn?'Đã nhớ, tự làm thử':'Câu tiếp')+'</button>':'<button class="les" id="tr">Dịch</button>')+'</div>';
       $('#bk').onclick=menu;if(open){$('#nx').onclick=()=>{i++;show()};if(ch!==undefined)$('#nx').focus({preventScroll:true})}
       else{$('#tr').onclick=()=>document.querySelectorAll('#les [hidden]').forEach(e=>e.hidden=false);
-        document.querySelectorAll('[data-o]').forEach(o=>o.onclick=()=>{const c=+o.dataset.o;if(c!==q.a)steps.push({p});draw(c)})}};
+        document.querySelectorAll('[data-o]').forEach(o=>o.onclick=()=>{const c=+o.dataset.o;if(c!==q.a)steps.push({p,q});draw(c)})}};
     draw()};
   const end=()=>{done[s+'-'+b]=1;try{localStorage.setItem('se403.hn',JSON.stringify(done))}catch(e){}
     const more=(b+1)*N<K[s].length?[s,b+1]:s<2?[s+1,0]:null;
-    $('#les').innerHTML='<section><h2>Xong Bài '+(b+1)+'!</h2><p>Đọc lại '+ps.length+' cặp vừa học một lần nữa:</p>'+ps.map(p=>{const q=pick(p[3],0);return '<div class="why">'+parts(q.q,p[0]).map(k=>'<mark>'+esc(k)+'</mark>').join(' và ')+' → <span class="g">'+esc(p[1])+'</span><br>'+esc(p[2])+'</div>'}).join('')+'</section><div class="nx"><button class="les" id="bk">Các bài</button>'+(more?'<button class="go" id="nx">Học bài tiếp</button>':'')+'</div>';
+    $('#les').innerHTML='<section><h2>Xong Bài '+(b+1)+'!</h2><p>Đọc lại các cặp vừa học một lần nữa:</p>'+cs.flatMap(c=>c.learn).map(({p,q})=>{return '<div class="why">'+parts(q.q,p[0]).map(k=>'<mark>'+esc(k)+'</mark>').join(' và ')+' → <span class="g">'+esc(p[1])+'</span><br>'+esc(p[0].includes('|')&&q.ex?q.ex:p[2])+'</div>'}).join('')+'</section><div class="nx"><button class="les" id="bk">Các bài</button>'+(more?'<button class="go" id="nx">Học bài tiếp</button>':'')+'</div>';
     $('#bk').onclick=menu;if(more)$('#nx').onclick=()=>lesson(...more)};
   show()}
 menu();
