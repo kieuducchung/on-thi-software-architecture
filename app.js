@@ -184,19 +184,19 @@ function practice() {
   const cnt = o => prList({...S, ...o}).length;
   box.innerHTML = `
   <div class="filters"><div class="row">
-    <button class="chip${S.all ? ' on' : ''}" data-all aria-pressed="${!!S.all}">${ic('eye')}Hiện tất cả đáp án</button>${S.all ? `<span class="small mute">Đang ở chế độ học, bấm lại để tự làm bài.</span><span class="sp"></span>${viToggle()}` : ''}
+    <button class="chip${S.all ? ' on' : ''}" data-all aria-pressed="${!!S.all}">${ic('eye')}Hiện tất cả đáp án</button>${S.all ? `<button class="chip${S.list ? ' on' : ''}" data-list aria-pressed="${!!S.list}">Xem dạng danh sách</button>${S.list ? `<span class="sp"></span>${viToggle()}` : ''}` : ''}
   </div><div class="row">
     <div class="seg">${SRCS.map(([v, t]) => `<button class="${S.src === v ? 'on' : ''}" data-src="${v}">${t} <span class="mute">${cnt({src: v, filter: 'all'})}</span></button>`).join('')}</div>
     <div class="seg">${[['all', 'Tất cả'], ['new', 'Chưa làm'], ['wrong', 'Làm sai']].map(([v, t]) => `<button class="${S.filter === v ? 'on' : ''}" data-filter="${v}">${t} <span class="mute">${cnt({filter: v})}</span></button>`).join('')}</div>
   </div></div>
-  ${!q ? `<div class="card empty">${ic('check')}<p style="margin-top:8px">Không còn câu nào trong bộ lọc này.</p></div>` : S.all ? `<div class="stack">${list.map(studyCard).join('')}</div>` : `
+  ${!q ? `<div class="card empty">${ic('check')}<p style="margin-top:8px">Không còn câu nào trong bộ lọc này.</p></div>` : S.all && S.list ? `<div class="stack">${list.map(studyCard).join('')}</div>` : `
   <div class="qlayout">
     <div>
-      <div class="qcard ${tbox(q.id)}">
+      ${S.all ? studyCard(q, S.pos, list) : `<div class="qcard ${tbox(q.id)}">
         <div class="qtop"><span class="tag acc">Câu ${S.pos + 1}/${list.length}</span><span class="tag${/^[SG]/.test(q.id) ? ' gold' : ''}">${SRC_NAME[srcKey(q)]}</span></div>
         <div class="qhead"><div class="qtext">${esc(q.q)}${vi(q.qv)}</div>${trb(q.id)}</div>
         ${pickHtml(q, st.p)}
-      </div>
+      </div>`}
       <div class="qnav"><button class="btn" data-nav="-1" ${S.pos ? '' : 'disabled'}>${ic('left')}Câu trước</button><span class="sp"></span><button class="btn acc" data-nav="1" ${S.pos < list.length - 1 ? '' : 'disabled'}>Câu sau${ic('right')}</button></div>
     </div>
     <aside class="side">
@@ -212,8 +212,9 @@ function practice() {
   $$('[data-go]', box).forEach(b => b.onclick = () => set({pos: +b.dataset.go}));
   $$('[data-nav]', box).forEach(b => b.onclick = () => set({pos: S.pos + +b.dataset.nav}));
   $('[data-all]', box).onclick = () => set({all: !S.all});
+  const ls = $('[data-list]', box); if (ls) ls.onclick = () => { set({list: !S.list}); if (S.list) $$('.stack > .qcard')[S.pos]?.scrollIntoView({block: 'center'}) };
   bindVi(box);
-  if (!q || S.all) return;
+  if (!q || (S.all && S.list)) return;
   $('[data-reset]', box).onclick = () => { if (confirm(`Xóa kết quả ${list.length} câu đang xem để làm lại?`)) { list.forEach(x => delete P[x.id]); saveP(); set({pos: 0}) } };
   $$('[data-pick]', box).forEach(b => b.onclick = () => { if (st.p !== undefined) return; const k = +b.dataset.pick; P[q.id] = {p: k, r: k === q.a ? 1 : 0}; saveP(); rerender() });
   const again = $('[data-again]', box); if (again) again.onclick = () => { delete P[q.id].p; saveP(); rerender() };
@@ -221,7 +222,7 @@ function practice() {
 /* chế độ học: hiện sẵn đáp án, không ghi kết quả */
 const studyCard = (q, i, list) => `<div class="qcard ${tbox(q.id)}">
     <div class="qtop"><span class="tag acc">Câu ${i + 1}/${list.length}</span><span class="tag${/^[SG]/.test(q.id) ? ' gold' : ''}">${SRC_NAME[srcKey(q)]}</span></div>
-    <div class="qhead"><div class="qtext" style="font-size:17px">${esc(q.q)}${vi(q.qv)}</div>${trb(q.id)}</div>
+    <div class="qhead"><div class="qtext">${esc(q.q)}${vi(q.qv)}</div>${trb(q.id)}</div>
     <div class="opts">${q.o.map((_, k) => `<div class="opt still${k === q.a ? ' ok' : ''}"><span class="L">${L[k]}</span>${optHtml(q, k)}${k === q.a ? ic('check', 'ic') : ''}</div>`).join('')}</div>
     <div class="expl"><b>${ic('check')}Đáp án ${L[q.a]}</b>${esc(q.ex)}</div>
   </div>`;
