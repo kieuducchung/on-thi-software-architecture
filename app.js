@@ -56,7 +56,22 @@ const viAlways = () => LS.get('vi', false);
 /* ---------- translate ---------- */
 const trOpen = new Set();
 const trOn = k => viAlways() || trOpen.has(k);
-const tbox = k => `tbox${trOn(k) ? ' vi-on' : ''}" data-k="${esc(k)}`;
+const kwOpen = new Set();
+const tbox = k => `tbox${trOn(k) ? ' vi-on' : ''}${kwOpen.has(k) ? ' kw-on' : ''}" data-k="${esc(k)}`;
+/* từ khóa riêng của câu: nút, tô vàng trong câu hỏi, khung nghĩa */
+const NEG = /\b(?!not (?:affect unrelated|proceed))(not|except|false|least|cannot|unlikely)\b/i;
+const kwb = q => `<button class="trb kwb${kwOpen.has(q.id) ? ' on' : ''}" data-kw type="button" aria-pressed="${kwOpen.has(q.id)}">${ic('bulb')}<span>Từ khóa</span></button>`;
+function qMark(q) {
+  const s = q.q, c = Array(s.length).fill(''), n = NEG.exec(s);
+  for (const [t] of KEY[q.id].w) { const i = s.indexOf(t); c.fill('kwm', i, i + t.length) }
+  if (n) c.fill('neg', n.index, n.index + n[0].length);
+  let h = ''; for (let i = 0, j; i < s.length; i = j) { j = i; while (j < s.length && c[j] === c[i]) j++; const t = esc(s.slice(i, j)); h += c[i] ? `<mark class="${c[i]}">${t}</mark>` : t }
+  return h;
+}
+const kwBox = q => { const {w, a, n} = KEY[q.id], neg = NEG.exec(q.q); return `<div class="kwx">
+    ${w.map(([t, m]) => `<div>Thấy <mark class="kwm">${esc(t)}</mark> = ${esc(m)}</div>`).join('')}${neg ? `<div>Có <mark class="neg">${neg[0]}</mark>: câu này hỏi ý SAI</div>` : ''}
+    <div>→ Chọn <mark class="okw">${esc(a[0])}</mark> = ${esc(a[1])}</div>
+    <small class="mute">${!w.length ? 'Câu hỏi này quá chung, không có chữ riêng. Nhớ mặt đáp án là đủ.' : n ? `Có ${n} câu khác gần giống hệt cũng có chữ này, đáp án y như vậy.` : 'Chữ vàng này chỉ câu này mới có.'}</small></div>` };
 const trb = k => `<button class="trb${trOn(k) ? ' on' : ''}" data-tr type="button" title="Dịch sang tiếng Việt (phím T)" aria-label="Dịch sang tiếng Việt">${ic('tr')}<span>Dịch</span></button>`;
 const vi = (t, tag = 'div') => t ? `<${tag} class="vi">${esc(t)}</${tag}>` : '';
 const viToggle = () => `<label class="small mute" style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" data-vi ${viAlways() ? 'checked' : ''}> Luôn hiện tiếng Việt</label>`;
@@ -193,8 +208,8 @@ function practice() {
   <div class="qlayout">
     <div>
       ${S.all ? studyCard(q, S.pos, list) : `<div class="qcard ${tbox(q.id)}">
-        <div class="qtop"><span class="tag acc">Câu ${S.pos + 1}/${list.length}</span><span class="tag${/^[SG]/.test(q.id) ? ' gold' : ''}">${SRC_NAME[srcKey(q)]}</span></div>
-        <div class="qhead"><div class="qtext">${esc(q.q)}${vi(q.qv)}</div>${trb(q.id)}</div>
+        <div class="qtop"><span class="tag acc">Câu ${S.pos + 1}/${list.length}</span><span class="tag${/^[SG]/.test(q.id) ? ' gold' : ''}">${SRC_NAME[srcKey(q)]}</span>${kwb(q)}</div>
+        <div class="qhead"><div class="qtext">${qMark(q)}${vi(q.qv)}</div>${trb(q.id)}</div>${kwBox(q)}
         ${pickHtml(q, st.p)}
       </div>`}
       <div class="qnav"><button class="btn" data-nav="-1" ${S.pos ? '' : 'disabled'}>${ic('left')}Câu trước</button><span class="sp"></span><button class="btn acc" data-nav="1" ${S.pos < list.length - 1 ? '' : 'disabled'}>Câu sau${ic('right')}</button></div>
@@ -221,8 +236,8 @@ function practice() {
 }
 /* chế độ học: hiện sẵn đáp án, không ghi kết quả */
 const studyCard = (q, i, list) => `<div class="qcard ${tbox(q.id)}">
-    <div class="qtop"><span class="tag acc">Câu ${i + 1}/${list.length}</span><span class="tag${/^[SG]/.test(q.id) ? ' gold' : ''}">${SRC_NAME[srcKey(q)]}</span></div>
-    <div class="qhead"><div class="qtext">${esc(q.q)}${vi(q.qv)}</div>${trb(q.id)}</div>
+    <div class="qtop"><span class="tag acc">Câu ${i + 1}/${list.length}</span><span class="tag${/^[SG]/.test(q.id) ? ' gold' : ''}">${SRC_NAME[srcKey(q)]}</span>${kwb(q)}</div>
+    <div class="qhead"><div class="qtext">${qMark(q)}${vi(q.qv)}</div>${trb(q.id)}</div>${kwBox(q)}
     <div class="opts">${q.o.map((_, k) => `<div class="opt still${k === q.a ? ' ok' : ''}"><span class="L">${L[k]}</span>${optHtml(q, k)}${k === q.a ? ic('check', 'ic') : ''}</div>`).join('')}</div>
     <div class="expl"><b>${ic('check')}Đáp án ${L[q.a]}</b>${esc(q.ex)}</div>
   </div>`;
@@ -299,7 +314,7 @@ function mxResult(X) {
     <div class="row" style="margin-top:14px">${wrong.length ? `<button class="btn acc" data-retry>${ic('redo')}Làm lại ${wrong.length} câu sai</button>` : ''}<button class="btn" data-new>Tạo đề mới</button></div></div></div></div>
   ${wrong.length ? `<div class="sec"><h2>Các câu sai</h2><div class="stack" style="margin-top:12px">
   ${wrong.map(({t, p}) => { const q = MQ[t.id], a = X.ans[p]; return `
-    <div class="qcard ${tbox(q.id)}"><div class="qhead"><span class="tag bad">${p + 1}</span><div class="qtext" style="font-size:16.5px">${esc(q.q)}${vi(q.qv)}</div>${trb(q.id)}</div>
+    <div class="qcard ${tbox(q.id)}"><div class="qhead"><span class="tag bad">${p + 1}</span><div class="qtext" style="font-size:16.5px">${qMark(q)}${vi(q.qv)}</div>${kwb(q)}${trb(q.id)}</div>${kwBox(q)}
       <div class="expl bad" style="margin-top:12px"><b>${a === undefined ? 'Bỏ trống' : ic('x') + 'Bạn chọn: ' + esc(q.o[a])}</b><div style="color:var(--ok);font-weight:500">Đáp án đúng: ${esc(q.o[q.a])}</div>${esc(q.ex)}</div></div>` }).join('')}</div></div>` : ''}`;
   const r = $('[data-retry]', box); if (r) r.onclick = () => startMx(shuffle(wrong.map(w => w.t.id)), X.mode);
   $('[data-new]', box).onclick = () => { LS.set('mx', null); rerender() };
@@ -427,6 +442,8 @@ function bindVi(root) { const v = $('[data-vi]', root); if (v) v.onchange = () =
 document.addEventListener('click', e => {
   const tr = e.target.closest('[data-tr]');
   if (tr) { const box = tr.closest('.tbox'), on = box.classList.toggle('vi-on'); tr.classList.toggle('on', on); on ? trOpen.add(box.dataset.k) : trOpen.delete(box.dataset.k); return }
+  const kw = e.target.closest('[data-kw]');
+  if (kw) { const box = kw.closest('.tbox'), on = box.classList.toggle('kw-on'); kw.classList.toggle('on', on); kw.setAttribute('aria-pressed', on); on ? kwOpen.add(box.dataset.k) : kwOpen.delete(box.dataset.k); return }
   if (e.target.closest('[data-theme-toggle]')) { const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = t; localStorage.setItem('se403.theme', t); rerender() }
 });
 document.addEventListener('keydown', e => {
