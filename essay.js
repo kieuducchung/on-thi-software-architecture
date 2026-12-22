@@ -289,7 +289,7 @@ function taskDetail(e) {
     <p class="small mute" style="margin-top:8px">${esc(I.how)}</p>
     ${t.k === 'pres' ? '' : st.rev[i] ? `<div class="reveal">${taskBody(e, t)}</div>` : `<button class="btn tint" data-rev="${i}" style="margin-top:12px">${ic('eye')}Xem đáp án</button>`}</section>` };
   app.innerHTML = `
-  <a class="btn ghost sm" href="#/tu">${ic('left')}Tự luận</a>
+  <a class="btn ghost sm" href="#/tu/cach-lam">${ic('left')}Tự luận</a>
   <div class="pagehead" style="margin-top:12px"><div class="badge">${ic('pen')}</div><div><h1>${esc(e.title)}</h1><p>${esc(e.src)}</p></div></div>
   <section class="block ${en ? tbox(dk) : ''}"><div class="block-h"><span class="num">Đề</span><h2>Đọc đề, gạch chân từ khóa</h2>${en ? trb(dk) : ''}</div>
     <p class="desc" style="margin-top:12px">${markKeys(e.desc, e.keys)}</p>${en ? vi(e.descv, 'p') : ''}
@@ -309,12 +309,13 @@ function taskDetail(e) {
   bindVi(app);
 }
 
-window.essayPage = b => {
+window.EX = {taskBody};
+window.essayPage = (b, c) => {
   if (b && /^P\d$/.test(b)) { const e = ESSAYS.find(x => x.id === b) || ESSAYS[0]; return taskDetail(e) }
-  const tab = ['ngu-canh', 'kich-ban'].includes(b) ? b : 'cach-lam';
+  const tab = ['cach-lam', 'ngu-canh', 'kich-ban'].includes(b) ? b : 'hoc';
   app.innerHTML = pageHead('pen', 'Tự luận', 'Phần 3 của đề, 4 điểm. Đề cho một đoạn mô tả hệ thống, ra theo 1 trong 2 cách (file ôn tập 2026 của thầy).') +
-    subtabs('tu', tab, [['cach-lam', 'Cách làm & đề mẫu'], ['ngu-canh', 'Luyện System context', window.CONTEXT_PRACTICE.length], ['kich-ban', 'Luyện viết Scenario']]) + '<div id="es"></div>';
-  ({'cach-lam': guide, 'ngu-canh': ctxPractice, 'kich-ban': taxPractice})[tab]();
+    subtabs('tu', tab, [['hoc', 'Học từng câu'], ['cach-lam', 'Đề giải mẫu'], ['ngu-canh', 'Luyện System context', window.CONTEXT_PRACTICE.length], ['kich-ban', 'Luyện viết Scenario']]) + '<div id="es"></div>';
+  ({hoc: () => window.learnTab($('#es'), c), 'cach-lam': guide, 'ngu-canh': ctxPractice, 'kich-ban': taxPractice})[tab]();
 };
 
 const eItems = list => list.map(e => { const i = ESSAYS.indexOf(e), sts = (e.tasks ? [['', '']] : [['.f1', 'Cách 1: '], ['.f2', 'Cách 2: ']]).map(([k, t]) => [LS.get('ess.' + e.id + k, {}), t]).filter(([st]) => st.score !== undefined); return `

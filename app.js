@@ -168,8 +168,8 @@ function home() {
     <div class="lane l3">
       <div class="hd"><div class="ico c-gold">${ic('pen')}</div><div><h3>Tự luận</h3><div class="pts">4 điểm</div></div></div>
       <ol>
-        <li><a href="#/tu"><span class="k">1</span>Cách làm & barem<em>2 cách ra đề</em></a></li>
-        <li><a href="#/tu/${ESSAYS[0].id}"><span class="k">2</span>Đề giải mẫu<em>${ESSAYS.length} đề</em></a></li>
+        <li><a href="#/tu/hoc"><span class="k">1</span>Học từng câu, từ đầu<em>10 bước</em></a></li>
+        <li><a href="#/tu/cach-lam"><span class="k">2</span>Đề giải mẫu<em>${ESSAYS.length} đề</em></a></li>
         <li><a href="#/tu/ngu-canh"><span class="k">3</span>Luyện System context<em>${window.CONTEXT_PRACTICE.length} bài</em></a></li>
         <li><a href="#/tu/kich-ban"><span class="k">4</span>Luyện viết Scenario<em>1 bài</em></a></li>
       </ol>
